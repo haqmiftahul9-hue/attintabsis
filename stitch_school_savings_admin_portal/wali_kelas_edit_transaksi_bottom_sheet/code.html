@@ -1,0 +1,206 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wali Kelas — Edit Transaksi (Bottom Sheet)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#09090B',
+        'on-primary': '#FFFFFF',
+        'secondary': '#F4F4F5',
+        'on-secondary': '#18181B',
+        'surface': '#FAFAFA',
+        'on-surface': '#09090B',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#09090B',
+        'surface-muted': '#F4F4F5',
+        'on-surface-muted': '#52525B',
+        'outline': '#E4E4E7',
+        'outline-strong': '#D4D4D8',
+        'muted': '#71717A',
+        'deposit': '#059669',
+        'on-deposit': '#1C1C1C',
+        'deposit-subtle': '#ECFDF5',
+        'on-deposit-subtle': '#065F46',
+        'withdrawal': '#E11D48',
+        'on-withdrawal': '#FFFFFF',
+        'withdrawal-subtle': '#FFF1F2',
+        'on-withdrawal-subtle': '#9F1239',
+        'audit': '#D97706',
+        'on-audit': '#2A2A2A',
+        'audit-subtle': '#FFFBEB',
+        'on-audit-subtle': '#92400E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'sidebar-width': '240px',
+        'topbar-height': '56px',
+      },
+      fontFamily: {
+        'kpi': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'kpi-value': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- BACKGROUND: Dimmed Beranda View -->
+    <div aria-hidden="true" class="flex-1 flex flex-col opacity-40 pointer-events-none select-none">
+      <header class="border-b border-outline bg-surface-card px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-surface">Halo, Bu Siti</span>
+          <span class="rounded-full border border-outline bg-surface-muted px-2 py-0.5 font-label text-label-sm text-on-surface-muted">Wali Kelas 4A</span>
+        </div>
+        <span class="rounded-full border border-outline bg-surface px-2 py-0.5 font-label text-label-sm text-on-surface-muted tabular-nums">22 Des 2026</span>
+      </header>
+
+      <div class="p-4 flex flex-col gap-4">
+        <div class="rounded-md border border-outline bg-surface-card p-4 flex flex-col gap-2">
+          <span class="font-label text-label-md text-on-surface-muted">Total Saldo Kelas 4A</span>
+          <p class="font-kpi text-kpi-value text-on-surface tabular-nums">Rp 14.850.000</p>
+        </div>
+
+        <div class="rounded-md border border-outline bg-surface-card divide-y divide-outline">
+          <div class="px-3.5 py-2.5 flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface">Ahmad Fauzan • 202401</span>
+            <span class="font-body text-body-sm text-on-deposit-subtle tabular-nums">Rp 20.000</span>
+          </div>
+          <div class="px-3.5 py-2.5 flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface">Nadia Azzahra • 202402</span>
+            <span class="font-body text-body-sm text-on-deposit-subtle tabular-nums">Rp 50.000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIM + VAUL + SHADCN BOTTOM SHEET OVERLAY -->
+    <div class="absolute inset-0 z-30 bg-primary/40 flex flex-col justify-end">
+      <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="w-full rounded-t-lg border-t border-outline bg-surface-card px-4 pt-3 pb-6 flex flex-col gap-4">
+        <!-- Drag Handle -->
+        <div class="mx-auto h-1 w-10 rounded-full bg-outline-strong" aria-hidden="true"></div>
+
+        <!-- Sheet Header -->
+        <header class="flex items-start justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <h1 id="sheet-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Edit Transaksi — Ahmad Fauzan</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">NIS 202401 • Kelas 4A • 09:14 WIB</p>
+          </div>
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tutup panel edit" class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted hover:bg-surface-muted hover:text-on-surface shrink-0">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Form Fields -->
+        <form class="flex flex-col gap-3.5">
+          <!-- Nominal Input -->
+          <label class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Nominal Setoran (Rp)</span>
+            <div class="flex items-center rounded-sm border border-outline bg-surface px-3 py-2 focus-within:border-primary focus-within:bg-surface-card">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-muted mr-2">Rp</span>
+              <input type="text" inputmode="numeric" value="20.000" class="w-full border-0 bg-transparent p-0 font-body text-body-md font-semibold text-on-surface tabular-nums focus:ring-0">
+            </div>
+          </label>
+
+          <!-- Required Reason Textarea -->
+          <label class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Alasan Perubahan (Wajib)</span>
+            <textarea rows="3" placeholder="Contoh: Salah ketik nol saat input setoran pagi" class="w-full rounded-sm border border-outline bg-surface px-3 py-2 font-body text-body-md text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:ring-0">Salah ketik nol saat input setoran pagi</textarea>
+          </label>
+
+          <!-- Subtle Amber Audit Notice -->
+          <div role="note" class="rounded-sm border border-outline bg-audit-subtle px-3 py-2.5 flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-sm text-on-audit-subtle shrink-0" aria-hidden="true">info</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-audit-subtle">Perubahan akan tercatat di Log Aktivitas TU</span>
+          </div>
+
+          <!-- Sheet Actions -->
+          <div class="pt-1 grid grid-cols-2 gap-2.5">
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center rounded-sm border border-outline bg-surface-card px-3 py-2.5 text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Batal</span>
+            </button>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center rounded-sm bg-primary px-3 py-2.5 text-on-primary hover:bg-on-secondary transition-colors duration-state-change">
+              <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Simpan Perubahan</span>
+            </button>
+          </div>
+        </form>
+
+      </section>
+    </div>
+
+  </div>
+
+
+
+</body></html>

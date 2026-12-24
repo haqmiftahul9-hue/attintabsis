@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin TU — Beranda Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#09090B',
+        'on-primary': '#FFFFFF',
+        'secondary': '#F4F4F5',
+        'on-secondary': '#18181B',
+        'surface': '#FAFAFA',
+        'on-surface': '#09090B',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#09090B',
+        'surface-muted': '#F4F4F5',
+        'on-surface-muted': '#52525B',
+        'outline': '#E4E4E7',
+        'outline-strong': '#D4D4D8',
+        'muted': '#71717A',
+        'deposit': '#059669',
+        'on-deposit': '#1C1C1C',
+        'deposit-subtle': '#ECFDF5',
+        'on-deposit-subtle': '#065F46',
+        'withdrawal': '#E11D48',
+        'on-withdrawal': '#FFFFFF',
+        'withdrawal-subtle': '#FFF1F2',
+        'on-withdrawal-subtle': '#9F1239',
+        'audit': '#D97706',
+        'on-audit': '#2A2A2A',
+        'audit-subtle': '#FFFBEB',
+        'on-audit-subtle': '#92400E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'sidebar-width': '240px',
+        'topbar-height': '56px',
+      },
+      fontFamily: {
+        'kpi': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'kpi-value': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body class="bg-surface-muted text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface-muted flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- TOP HEADER (Konsta UI minimal bar) -->
+    <header class="sticky top-0 z-20 border-b border-outline bg-surface-card px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <h1 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Portal Tata Usaha</h1>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block h-2 w-2 rounded-full bg-deposit" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-deposit-subtle">Realtime Aktif</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Buka Portal Desktop" class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">desktop_windows</span>
+        </button>
+
+        <!-- Admin Avatar -->
+        <div class="h-8 w-8 rounded-full border border-outline bg-surface-muted flex items-center justify-center" title="Ibu Ratna Sari — Admin TU">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">RS</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 px-4 py-3.5 flex flex-col gap-3.5">
+
+      <!-- PROMINENT DESKTOP PORTAL ENTRY CARD -->
+      <section aria-label="Akses Portal Desktop" class="rounded-md border border-outline-strong bg-on-secondary p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex flex-col gap-1">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-primary">Portal Desktop Tata Usaha</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-outline text-pretty">Kelola rekap penuh, export Excel/PDF, kenaikan kelas &amp; master data.</p>
+          </div>
+          <div class="h-8 w-8 rounded-sm border border-muted/40 bg-primary flex items-center justify-center shrink-0 text-on-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+              <line x1="8" x2="16" y1="21" y2="21"></line>
+              <line x1="12" x2="12" y1="17" y2="21"></line>
+            </svg>
+          </div>
+        </div>
+
+        <a href="#portal-desktop" class="w-full inline-flex items-center justify-center rounded-sm bg-surface-card px-3 py-2 text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Masuk Portal Desktop →</span>
+        </a>
+      </section>
+
+      <!-- GLOBAL SCHOOL CASH BENTO GRID -->
+      <section aria-label="Kas Tabungan Sekolah" class="flex flex-col gap-2.5">
+        <!-- Main Full-Width Card -->
+        <!-- COMPONENT: card-outlined -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-md border border-outline bg-surface-card p-3.5 flex flex-col gap-1">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Total Kas Tabungan Sekolah</span>
+          <p data-design-text-token="kpi-value" class="font-kpi text-kpi-value text-on-surface tabular-nums">Rp 184.620.000</p>
+        </article>
+
+        <!-- Two Side-by-Side Compact Cards -->
+        <div class="grid grid-cols-2 gap-2.5 items-stretch">
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md border border-outline bg-surface-card p-3 flex flex-col gap-1">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Masuk Hari Ini</span>
+            <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-deposit-subtle tabular-nums">+Rp 3.450.000</p>
+          </article>
+
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md border border-outline bg-surface-card p-3 flex flex-col gap-1">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Penarikan Hari Ini</span>
+            <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-withdrawal-subtle tabular-nums">-Rp 800.000</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- QUICK ACTION PILLS -->
+      <section aria-label="Aksi Cepat Admin" class="grid grid-cols-2 gap-2.5">
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 py-2 text-on-surface hover:bg-surface transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">+ Input Setoran</span>
+        </button>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-2 text-on-primary hover:bg-on-secondary transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Tarik Tabungan</span>
+        </button>
+      </section>
+
+      <!-- REAL-TIME TRANSACTION FEED -->
+      <section aria-label="Aktivitas Terbaru" class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Aktivitas Terbaru</h2>
+          <a href="#transaksi" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface">Lihat semua →</a>
+        </div>
+
+        <div class="rounded-md border border-outline bg-surface-card divide-y divide-outline overflow-hidden">
+          <!-- Item 1: Deposit -->
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Kelas 4A • Bu Siti</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-deposit-subtle font-medium tabular-nums">+Rp 50.000 (Ahmad Fauzan)</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted shrink-0">Baru saja</span>
+          </div>
+
+          <!-- Item 2: Withdrawal -->
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Penarikan • Admin TU</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-withdrawal-subtle font-medium tabular-nums">-Rp 200.000 (Rina Sari - 6B)</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted shrink-0 tabular-nums">10 mnt lalu</span>
+          </div>
+
+          <!-- Item 3: Edited -->
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Edit Nominal • Pak Budi (5B)</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">Rp 100.000 → Rp 10.000</span>
+            </div>
+            <!-- COMPONENT: badge-warning -->
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-on-audit-subtle shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Diedit</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR (Konsta UI native tab bar) -->
+    <nav aria-label="Navigasi Admin TU" class="sticky bottom-0 z-20 border-t border-outline bg-surface-card px-2 py-2 grid grid-cols-4">
+      <a href="#beranda" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-on-surface">
+        <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Beranda</span>
+      </a>
+      <a href="#transaksi" class="flex flex-col items-center justify-center gap-0.5 text-muted hover:text-on-surface">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Transaksi</span>
+      </a>
+      <a href="#log-edit" class="flex flex-col items-center justify-center gap-0.5 text-muted hover:text-on-surface">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">history</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Log Edit</span>
+      </a>
+      <a href="#lainnya" class="flex flex-col items-center justify-center gap-0.5 text-muted hover:text-on-surface">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">apps</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Lainnya</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,860 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Desktop Tabungan Siswa — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#09090B',
+        'on-primary': '#FFFFFF',
+        'secondary': '#F4F4F5',
+        'on-secondary': '#18181B',
+        'surface': '#FAFAFA',
+        'on-surface': '#09090B',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#09090B',
+        'surface-muted': '#F4F4F5',
+        'on-surface-muted': '#52525B',
+        'outline': '#E4E4E7',
+        'outline-strong': '#D4D4D8',
+        'muted': '#71717A',
+        'deposit': '#059669',
+        'on-deposit': '#1C1C1C',
+        'deposit-subtle': '#ECFDF5',
+        'on-deposit-subtle': '#065F46',
+        'withdrawal': '#E11D48',
+        'on-withdrawal': '#FFFFFF',
+        'withdrawal-subtle': '#FFF1F2',
+        'on-withdrawal-subtle': '#9F1239',
+        'audit': '#D97706',
+        'on-audit': '#2A2A2A',
+        'audit-subtle': '#FFFBEB',
+        'on-audit-subtle': '#92400E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'sidebar-width': '240px',
+        'topbar-height': '56px',
+      },
+      fontFamily: {
+        'kpi': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'kpi-value': ['24px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="min-h-[1024px] w-full flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SIDEBAR (Fixed 240px) -->
+    <aside class="w-sidebar-width shrink-0 min-h-[1024px] border-r border-outline bg-surface-card flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="h-topbar-height px-4 border-b border-outline flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="h-7 w-7 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"></rect>
+                <path d="M2 6.5H14" stroke="currentColor" stroke-width="1.5"></path>
+                <circle cx="11.25" cy="9.5" r="1" fill="currentColor"></circle>
+              </svg>
+            </div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tracking-tight">Tabungan Siswa</span>
+          </div>
+        </div>
+
+        <!-- Academic Year Pill -->
+        <div class="px-4 pt-3 pb-2">
+          <div class="flex items-center justify-between rounded-sm border border-outline bg-surface px-2.5 py-1.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Tahun Ajaran</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface font-medium tabular-nums">TA 2026/2027</span>
+          </div>
+        </div>
+
+        <!-- Navigation Groups -->
+        <nav aria-label="Menu Portal Utama" class="px-3 py-2 flex flex-col gap-5">
+          <!-- Group: UTAMA -->
+          <div class="flex flex-col gap-0.5">
+            <div class="px-2.5 py-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted uppercase tracking-wider">UTAMA</span>
+            </div>
+            <a href="#dashboard" aria-current="page" class="flex items-center gap-2.5 rounded-sm bg-surface-muted px-2.5 py-1.5 text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-on-surface" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Dashboard</span>
+            </a>
+            <a href="#transaksi-harian" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Transaksi Harian</span>
+            </a>
+            <a href="#penarikan-dana" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">payments</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Penarikan Dana</span>
+            </a>
+            <a href="#rekonsiliasi-kas" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">fact_check</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Rekonsiliasi Kas</span>
+            </a>
+          </div>
+
+          <!-- Group: PENGAWASAN -->
+          <div class="flex flex-col gap-0.5">
+            <div class="px-2.5 py-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted uppercase tracking-wider">PENGAWASAN</span>
+            </div>
+            <a href="#log-aktivitas" class="flex items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">history</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Log Aktivitas &amp; Edit</span>
+              </span>
+              <!-- COMPONENT: badge-numeric -->
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-label="2 edit baru" class="inline-flex items-center justify-center rounded-full bg-audit-subtle px-2 py-0.5 text-on-audit-subtle border border-outline tabular-nums">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">2</span>
+              </span>
+            </a>
+            <a href="#rekap-laporan" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">summarize</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Rekap &amp; Laporan</span>
+            </a>
+          </div>
+
+          <!-- Group: MASTER DATA -->
+          <div class="flex flex-col gap-0.5">
+            <div class="px-2.5 py-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted uppercase tracking-wider">MASTER DATA</span>
+            </div>
+            <a href="#data-siswa" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">school</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Data Siswa &amp; Kelas</span>
+            </a>
+            <a href="#wali-kelas" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">badge</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Wali Kelas</span>
+            </a>
+            <a href="#kenaikan-kelas" class="flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-on-surface-muted hover:bg-surface hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">upgrade</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kenaikan Kelas Massal</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Bottom Sidebar Footer -->
+      <div class="p-3 border-t border-outline flex flex-col gap-3">
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2.5 py-1.5 text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-md" class="font-label text-label-md">← Kembali ke Mode Mobile</span>
+        </button>
+
+        <!-- Admin Profile -->
+        <div class="flex items-center gap-2.5 px-1 py-0.5">
+          <div class="h-8 w-8 rounded-full bg-surface-muted border border-outline flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm font-semibold text-on-surface">RS</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Ibu Ratna Sari</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Admin Tata Usaha</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- TOP BAR (Compact 56px height) -->
+      <header class="h-topbar-height shrink-0 border-b border-outline bg-surface-card px-6 flex items-center justify-between gap-4">
+        <!-- Left: Breadcrumb -->
+        <div class="flex items-center gap-2">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Portal Desktop</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">/</span>
+          <h1 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Dashboard</h1>
+        </div>
+
+        <!-- Right: Command Search + Actions -->
+        <div class="flex items-center gap-2.5">
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-72 rounded-sm border border-outline bg-surface px-2.5 py-1.5 focus-within:border-primary focus-within:bg-surface-card transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-sm text-muted mr-2" aria-hidden="true">search</span>
+            <input id="global-command-search" type="search" placeholder="Cari siswa, NIS, atau kelas..." class="w-full border-0 bg-transparent p-0 font-body text-body-sm text-on-surface placeholder:text-muted focus:ring-0">
+            <kbd data-design-text-token="mono-sm" class="ml-2 rounded-xs border border-outline bg-surface-card px-1.5 py-0.5 font-mono text-mono-sm text-on-surface-muted shrink-0">⌘K</kbd>
+          </label>
+
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 py-1.5 text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-title-sm text-on-surface-muted" aria-hidden="true">download</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Export Excel / PDF</span>
+          </button>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-on-primary transition-colors duration-state-change ease-state-change hover:bg-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md">+ Penarikan Dana</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE -->
+      <main class="flex-1 p-6 flex flex-col gap-4">
+
+        <!-- ROW 1: 4-Column Shadcn KPI Cards -->
+        <section aria-label="Ringkasan Keuangan Hari Ini" class="grid grid-cols-4 gap-4 items-stretch">
+          <!-- KPI 1 -->
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-2.5">
+            <header class="flex items-center justify-between gap-2">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Total Saldo Aktif Sekolah</h2>
+              <span class="material-symbols-outlined text-title-sm text-muted" aria-hidden="true">account_balance_wallet</span>
+            </header>
+            <div class="flex flex-col gap-1">
+              <p data-design-text-token="kpi-value" class="font-kpi text-kpi-value text-on-surface tabular-nums">Rp 184.620.000</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-deposit-subtle font-medium tabular-nums">+4.2% bulan ini</p>
+            </div>
+          </article>
+
+          <!-- KPI 2 -->
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-2.5">
+            <header class="flex items-center justify-between gap-2">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Setoran Hari Ini</h2>
+              <span class="material-symbols-outlined text-title-sm text-on-deposit-subtle" aria-hidden="true">south_west</span>
+            </header>
+            <div class="flex flex-col gap-1">
+              <p data-design-text-token="kpi-value" class="font-kpi text-kpi-value text-on-deposit-subtle tabular-nums">+Rp 3.450.000</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">12 Kelas aktif</p>
+            </div>
+          </article>
+
+          <!-- KPI 3 -->
+          <!-- COMPONENT: card-outlined -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-2.5">
+            <header class="flex items-center justify-between gap-2">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Penarikan Hari Ini</h2>
+              <span class="material-symbols-outlined text-title-sm text-on-withdrawal-subtle" aria-hidden="true">north_east</span>
+            </header>
+            <div class="flex flex-col gap-1">
+              <p data-design-text-token="kpi-value" class="font-kpi text-kpi-value text-on-withdrawal-subtle tabular-nums">-Rp 800.000</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">3 Transaksi</p>
+            </div>
+          </article>
+
+          <!-- KPI 4 -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-2.5">
+            <header class="flex items-center justify-between gap-2">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Kas Fisik Belum Verifikasi</h2>
+              <span class="material-symbols-outlined text-title-sm text-on-audit-subtle" aria-hidden="true">pending_actions</span>
+            </header>
+            <div class="flex flex-col gap-1">
+              <p data-design-text-token="kpi-value" class="font-kpi text-kpi-value text-on-surface tabular-nums">Rp 1.200.000</p>
+              <a href="#rekonsiliasi-kas" data-design-text-token="label-md" class="font-label text-label-md text-on-surface hover:underline inline-flex items-center gap-1 w-fit">Verifikasi →</a>
+            </div>
+          </article>
+        </section>
+
+        <!-- ROW 2: 2-Column Asymmetric Split (65% / 35% -> 8 cols / 4 cols) -->
+        <section aria-label="Grafik Tren dan Audit Trail" class="grid grid-cols-12 gap-4 items-stretch">
+
+          <!-- Left: Tren Setoran vs Penarikan (65%) -->
+          <article class="col-span-8 rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-4">
+              <div class="flex flex-col gap-0.5">
+                <h2 id="chart-title" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Tren Setoran vs Penarikan — 30 Hari Terakhir</h2>
+                <div class="flex items-center gap-4">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full bg-deposit"></span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Setoran</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full bg-withdrawal"></span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Penarikan</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Period Tabs -->
+              <div role="tablist" aria-label="Periode Grafik" class="inline-flex items-center rounded-sm border border-outline bg-surface p-0.5">
+                <button type="button" role="tab" aria-selected="false" data-period="7H" class="period-tab rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">7H</button>
+                <button type="button" role="tab" aria-selected="true" data-period="30H" class="period-tab rounded-xs bg-surface-card border border-outline px-2.5 py-1 font-label text-label-sm text-on-surface font-semibold transition-colors duration-state-change">30H</button>
+                <button type="button" role="tab" aria-selected="false" data-period="Semester" class="period-tab rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Semester</button>
+              </div>
+            </header>
+
+            <!-- Crisp Minimalist SVG Bar/Area Chart -->
+            <div class="w-full pt-1">
+              <svg id="trend-chart-svg" viewBox="0 0 760 205" class="w-full h-auto overflow-visible" role="img" aria-label="Grafik perbandingan setoran dan penarikan">
+                <!-- Horizontal Gridlines -->
+                <g stroke="#E4E4E7" stroke-width="1">
+                  <line x1="48" y1="20" x2="748" y2="20" stroke-dasharray="2 3"></line>
+                  <line x1="48" y1="68" x2="748" y2="68" stroke-dasharray="2 3"></line>
+                  <line x1="48" y1="116" x2="748" y2="116" stroke-dasharray="2 3"></line>
+                  <line x1="48" y1="164" x2="748" y2="164"></line>
+                </g>
+
+                <!-- Y-Axis Labels -->
+                <g fill="#71717A" font-family="Plus Jakarta Sans, sans-serif" font-size="11" text-anchor="end">
+                  <text x="40" y="24">Rp 6jt</text>
+                  <text x="40" y="72">Rp 4jt</text>
+                  <text x="40" y="120">Rp 2jt</text>
+                  <text x="40" y="168">Rp 0</text>
+                </g>
+
+                <!-- Bars Group (Populated/Updated by JS, pre-rendered for 30H) -->
+                <g id="chart-bars"></g>
+
+                <!-- X-Axis Labels -->
+                <g id="chart-x-labels" fill="#71717A" font-family="Plus Jakarta Sans, sans-serif" font-size="11" text-anchor="middle"></g>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Right: Pantauan Log Edit Terbaru (35%) -->
+          <article class="col-span-4 rounded-md border border-outline bg-surface-card p-4 flex flex-col justify-between gap-3">
+            <header class="flex items-center justify-between gap-2 pb-2 border-b border-outline">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Pantauan Log Edit Terbaru (Audit Trail)</h2>
+              <!-- COMPONENT: badge-warning -->
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-on-audit-subtle shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">2 Baru</span>
+              </span>
+            </header>
+
+            <div class="flex flex-col divide-y divide-outline flex-1 justify-center">
+              <!-- Audit Item 1 -->
+              <div class="py-2.5 first:pt-0 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Bu Siti • 4A</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted tabular-nums">09:14 WIB</span>
+                </div>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted line-through">Rp 100.000</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">→</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-surface">Rp 10.000</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Alasan: Salah ketik nol</span>
+                </div>
+              </div>
+
+              <!-- Audit Item 2 -->
+              <div class="py-2.5 last:pb-0 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Pak Hendra • 5B</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted tabular-nums">08:32 WIB</span>
+                </div>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted line-through">Rp 25.000</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">→</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-surface">Rp 50.000</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Alasan: Koreksi setoran tunai</span>
+                </div>
+              </div>
+            </div>
+
+            <footer class="pt-2 border-t border-outline flex items-center justify-between">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-muted">Diperbarui real-time</span>
+              <a href="#log-aktivitas" data-design-text-token="label-md" class="font-label text-label-md text-on-surface hover:underline">Lihat semua log →</a>
+            </footer>
+          </article>
+        </section>
+
+        <!-- ROW 3: Full-Width Shadcn Data Table -->
+        <section aria-label="Rekap dan Transaksi Real-time" class="rounded-md border border-outline bg-surface-card overflow-hidden">
+          <!-- Filter Toolbar -->
+          <div class="px-4 py-3 border-b border-outline flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Rekap &amp; Transaksi Real-time</h2>
+              <span id="visible-count-pill" data-design-text-token="label-sm" class="rounded-full border border-outline bg-surface px-2 py-0.5 font-label text-label-sm text-on-surface-muted tabular-nums">6 transaksi</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <!-- Table Search -->
+              <label class="relative flex items-center w-56 rounded-sm border border-outline bg-surface px-2.5 py-1.5 focus-within:border-primary focus-within:bg-surface-card transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-sm text-muted mr-1.5" aria-hidden="true">search</span>
+                <input id="table-search-input" type="search" placeholder="Cari nama atau NIS..." class="w-full border-0 bg-transparent p-0 font-body text-body-sm text-on-surface placeholder:text-muted focus:ring-0">
+              </label>
+
+              <!-- Class Dropdown -->
+              <select id="class-filter-select" aria-label="Filter Kelas" class="rounded-sm border border-outline bg-surface-card py-1.5 pl-2.5 pr-7 font-body text-body-sm text-on-surface focus:border-primary focus:ring-0">
+                <option value="Semua">Semua Kelas</option>
+                <option value="4A">Kelas 4A</option>
+                <option value="4B">Kelas 4B</option>
+                <option value="5A">Kelas 5A</option>
+                <option value="5B">Kelas 5B</option>
+                <option value="6A">Kelas 6A</option>
+              </select>
+
+              <!-- Type Filter -->
+              <div role="group" aria-label="Filter Tipe Transaksi" class="inline-flex items-center rounded-sm border border-outline bg-surface p-0.5">
+                <button type="button" data-type="Semua" class="type-filter-btn rounded-xs bg-surface-card border border-outline px-2.5 py-1 font-label text-label-sm text-on-surface font-semibold">Semua</button>
+                <button type="button" data-type="Setor" class="type-filter-btn rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface">Setor</button>
+                <button type="button" data-type="Tarik" class="type-filter-btn rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface">Tarik</button>
+                <button type="button" data-type="Diedit" class="type-filter-btn rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface">Diedit</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- COMPONENT: table-interactive -->
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-outline bg-surface">
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Waktu</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Siswa &amp; Kelas</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Tipe</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Nominal</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Penginput</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Status Kas Fisik</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-on-surface-muted font-medium text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Aksi</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody" class="divide-y divide-outline">
+                <!-- Row 1 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="ahmad fauzan 20260412 4a" data-class="4A" data-type="Diedit">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">09:14 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Ahmad Fauzan</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">4A</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-on-audit-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diedit</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-deposit-subtle">+Rp 10.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Bu Siti (Wali Kelas)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-audit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-audit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Menunggu</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="nadia putri 20260508 5a" data-class="5A" data-type="Tarik">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">09:02 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Nadia Putri</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">5A</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-xs bg-withdrawal-subtle px-2 py-0.5 text-on-withdrawal-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Tarik</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-withdrawal-subtle">-Rp 350.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Ibu Ratna (TU)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-deposit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-deposit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diterima</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="rizky pratama 20260601 6a" data-class="6A" data-type="Setor">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">08:48 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Rizky Pratama</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">6A</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-xs bg-deposit-subtle px-2 py-0.5 text-on-deposit-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Setor</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-deposit-subtle">+Rp 150.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Pak Budi (Wali Kelas)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-deposit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-deposit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diterima</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="siti aisyah 20260519 5b" data-class="5B" data-type="Diedit">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">08:32 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Siti Aisyah</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">5B</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-on-audit-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diedit</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-deposit-subtle">+Rp 50.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Pak Hendra (Wali Kelas)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-audit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-audit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Menunggu</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="bagas maulana 20260403 4b" data-class="4B" data-type="Setor">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">08:15 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Bagas Maulana</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">4B</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-xs bg-deposit-subtle px-2 py-0.5 text-on-deposit-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Setor</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-deposit-subtle">+Rp 75.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Bu Dewi (Wali Kelas)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-deposit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-deposit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diterima</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 6 -->
+                <tr class="tx-row transition-colors duration-state-change hover:bg-surface" data-search="tiara ramadhani 20260615 6a" data-class="6A" data-type="Tarik">
+                  <td class="px-4 py-2.5 text-on-surface-muted tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">07:54 WIB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                      <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Tiara Ramadhani</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">6A</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-xs bg-withdrawal-subtle px-2 py-0.5 text-on-withdrawal-subtle">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Tarik</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-semibold text-on-withdrawal-subtle">-Rp 250.000</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Ibu Ratna (TU)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-xs border border-outline bg-surface px-2 py-0.5 text-on-deposit-subtle">
+                      <span class="h-1.5 w-1.5 rounded-full bg-deposit"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Diterima</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface-muted hover:bg-surface-muted hover:text-on-surface">Edit</button>
+                      <button type="button" class="rounded-xs px-2 py-1 font-label text-label-sm text-on-surface hover:bg-surface-muted">Cetak Struk</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Chart Data & Period Switcher
+      var chartDatasets = {
+        '7H': {
+          title: 'Tren Setoran vs Penarikan — 7 Hari Terakhir',
+          labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+          deposits: [3.2, 4.1, 2.8, 3.9, 5.1, 1.4, 0.4],
+          withdrawals: [0.6, 0.9, 0.4, 1.1, 0.8, 0.2, 0.0]
+        },
+        '30H': {
+          title: 'Tren Setoran vs Penarikan — 30 Hari Terakhir',
+          labels: ['23 Nov', '26 Nov', '29 Nov', '02 Des', '05 Des', '08 Des', '11 Des', '14 Des', '17 Des', '20 Des', '22 Des'],
+          deposits: [3.4, 4.2, 2.9, 5.1, 3.8, 4.6, 3.1, 4.9, 5.4, 3.9, 3.45],
+          withdrawals: [0.8, 1.2, 0.5, 1.4, 0.9, 1.1, 0.6, 1.8, 1.0, 0.7, 0.8]
+        },
+        'Semester': {
+          title: 'Tren Setoran vs Penarikan — Semester Ganjil 2026',
+          labels: ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+          deposits: [4.8, 5.2, 4.5, 5.6, 5.1, 4.9],
+          withdrawals: [1.1, 1.4, 0.9, 1.6, 1.2, 1.3]
+        }
+      };
+
+      var barsGroup = document.getElementById('chart-bars');
+      var xLabelsGroup = document.getElementById('chart-x-labels');
+      var chartTitle = document.getElementById('chart-title');
+
+      function renderChart(periodKey) {
+        var ds = chartDatasets[periodKey] || chartDatasets['30H'];
+        chartTitle.textContent = ds.title;
+        barsGroup.innerHTML = '';
+        xLabelsGroup.innerHTML = '';
+
+        var startX = 62;
+        var endX = 738;
+        var baseY = 164;
+        var maxH = 144; // 6jt = 144px
+        var count = ds.labels.length;
+        var step = (endX - startX) / count;
+        var barW = Math.min(18, Math.max(8, Math.floor(step * 0.28)));
+
+        for (var i = 0; i < count; i++) {
+          var cx = startX + step * i + step / 2;
+          var depH = Math.round((ds.deposits[i] / 6) * maxH);
+          var wdH = Math.round((ds.withdrawals[i] / 6) * maxH);
+
+          var depRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          depRect.setAttribute('x', cx - barW - 1.5);
+          depRect.setAttribute('y', baseY - depH);
+          depRect.setAttribute('width', barW);
+          depRect.setAttribute('height', depH);
+          depRect.setAttribute('rx', '2');
+          depRect.setAttribute('fill', '#059669');
+          barsGroup.appendChild(depRect);
+
+          var wdRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          wdRect.setAttribute('x', cx + 1.5);
+          wdRect.setAttribute('y', baseY - wdH);
+          wdRect.setAttribute('width', barW);
+          wdRect.setAttribute('height', wdH);
+          wdRect.setAttribute('rx', '2');
+          wdRect.setAttribute('fill', '#E11D48');
+          barsGroup.appendChild(wdRect);
+
+          var label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          label.setAttribute('x', cx);
+          label.setAttribute('y', '184');
+          label.textContent = ds.labels[i];
+          xLabelsGroup.appendChild(label);
+        }
+      }
+
+      renderChart('30H');
+
+      var periodTabs = document.querySelectorAll('.period-tab');
+      periodTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          periodTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'period-tab rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'period-tab rounded-xs bg-surface-card border border-outline px-2.5 py-1 font-label text-label-sm text-on-surface font-semibold transition-colors duration-state-change';
+          renderChart(tab.getAttribute('data-period'));
+        });
+      });
+
+      // 2. Table Filtering
+      var tableSearch = document.getElementById('table-search-input');
+      var globalSearch = document.getElementById('global-command-search');
+      var classSelect = document.getElementById('class-filter-select');
+      var typeBtns = document.querySelectorAll('.type-filter-btn');
+      var rows = document.querySelectorAll('.tx-row');
+      var countPill = document.getElementById('visible-count-pill');
+      var activeType = 'Semua';
+
+      function applyFilters() {
+        var q = (tableSearch.value || globalSearch.value || '').trim().toLowerCase();
+        var cls = classSelect.value;
+        var visible = 0;
+
+        rows.forEach(function (row) {
+          var matchSearch = !q || row.getAttribute('data-search').indexOf(q) !== -1;
+          var matchClass = cls === 'Semua' || row.getAttribute('data-class') === cls;
+          var matchType = activeType === 'Semua' || row.getAttribute('data-type') === activeType;
+
+          if (matchSearch && matchClass && matchType) {
+            row.hidden = false;
+            visible++;
+          } else {
+            row.hidden = true;
+          }
+        });
+
+        countPill.textContent = visible + ' transaksi';
+      }
+
+      tableSearch.addEventListener('input', applyFilters);
+      globalSearch.addEventListener('input', applyFilters);
+      classSelect.addEventListener('change', applyFilters);
+
+      typeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeType = btn.getAttribute('data-type');
+          typeBtns.forEach(function (b) {
+            b.className = 'type-filter-btn rounded-xs px-2.5 py-1 font-label text-label-sm text-on-surface-muted hover:text-on-surface';
+          });
+          btn.className = 'type-filter-btn rounded-xs bg-surface-card border border-outline px-2.5 py-1 font-label text-label-sm text-on-surface font-semibold';
+          applyFilters();
+        });
+      });
+
+      // 3. Cmd+K shortcut to focus global command search
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          globalSearch.focus();
+        }
+      });
+    })();
+  </script>
+
+
+
+</body></html>
