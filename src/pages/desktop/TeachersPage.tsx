@@ -47,13 +47,12 @@ export function TeachersPage() {
           pending,
         }
       })
-      .filter(({ cls, teacher }) => {
+      .filter(({ cls }) => {
         if (!q) return true
         return (
           cls.name.toLowerCase().includes(q) ||
           cls.room.toLowerCase().includes(q) ||
-          cls.teacherName.toLowerCase().includes(q) ||
-          (teacher?.nip.toLowerCase().includes(q) ?? false)
+          cls.teacherName.toLowerCase().includes(q)
         )
       })
   }, [state.classes, state.teachers, state.students, state.transactions, search])
@@ -129,7 +128,7 @@ export function TeachersPage() {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Cari nama wali, kelas, atau NIP…"
+              placeholder="Cari nama wali atau kelas…"
               className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
             />
           </label>
@@ -166,11 +165,8 @@ export function TeachersPage() {
                         {cls.name}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate font-mono text-[0.75rem] text-muted tabular-nums">
-                      {teacher ? teacher.nip : `Ruang: ${cls.room}`}
-                    </p>
-                    <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
-                      {teacher ? `${teacher.phone} • ${cls.room}` : 'Silakan tetapkan wali kelas'}
+                    <p className="mt-0.5 text-[0.75rem] text-on-surface-muted tabular-nums">
+                      {teacher ? `${teacher.phone} • ${cls.room}` : `Ruang: ${cls.room} • Silakan tetapkan wali kelas`}
                     </p>
                   </div>
                 </div>

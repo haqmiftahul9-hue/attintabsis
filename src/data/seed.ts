@@ -47,7 +47,6 @@ export const SEED_TEACHERS: Teacher[] = SEED_CLASSES.map((cls, idx) => ({
   id: cls.teacherId,
   name: cls.teacherName,
   shortName: cls.teacherShortName,
-  nip: `198${(idx % 9) + 1}0${(idx % 8) + 1}15 201${idx % 6}01 ${idx % 2 === 0 ? '2' : '1'} 00${(idx % 9) + 1}`,
   phone: `0812-3456-78${String(10 + idx).padStart(2, '0')}`,
   classId: cls.id,
   className: cls.name,

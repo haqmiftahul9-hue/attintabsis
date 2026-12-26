@@ -25,7 +25,6 @@ export function TeacherFormDialog({
 
   const [teacherName, setTeacherName] = useState('')
   const [teacherShortName, setTeacherShortName] = useState('')
-  const [nip, setNip] = useState('')
   const [phone, setPhone] = useState('')
   const [className, setClassName] = useState('')
   const [grade, setGrade] = useState('1')
@@ -38,7 +37,6 @@ export function TeacherFormDialog({
     if (mode === 'edit' && schoolClass) {
       setTeacherName(teacher ? teacher.name : '')
       setTeacherShortName(teacher ? teacher.shortName : '')
-      setNip(teacher && teacher.nip !== '-' ? teacher.nip : '')
       setPhone(teacher && teacher.phone !== '-' ? teacher.phone : '')
       setClassName(schoolClass.name)
       setGrade(String(schoolClass.grade))
@@ -46,7 +44,6 @@ export function TeacherFormDialog({
     } else {
       setTeacherName('')
       setTeacherShortName('')
-      setNip('')
       setPhone('')
       setClassName('')
       setGrade('1')
@@ -62,7 +59,6 @@ export function TeacherFormDialog({
       room,
       teacherName,
       teacherShortName,
-      nip,
       phone,
     }
 
@@ -197,17 +193,6 @@ export function TeacherFormDialog({
               />
             </label>
           </div>
-
-          <label className="flex flex-col gap-1">
-            <span className="text-[0.75rem] font-medium">NIP (opsional)</span>
-            <input
-              type="text"
-              placeholder="19850101 201001 2 001"
-              value={nip}
-              onChange={(e) => setNip(e.target.value)}
-              className="h-9 rounded-sm border border-outline bg-surface px-2.5 font-mono text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
-            />
-          </label>
 
           {error && (
             <div

@@ -144,7 +144,6 @@ export interface SaveTeacherInput {
   room: string
   teacherName: string
   teacherShortName: string
-  nip: string
   phone: string
 }
 
@@ -739,7 +738,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       const cleanTeacherName = input.teacherName.trim()
       const cleanClassName = input.className.trim().toUpperCase()
       const cleanRoom = input.room.trim() || `R. ${input.grade}0${state.classes.length + 1}`
-      const cleanNip = input.nip.trim() || '-'
       const cleanPhone = input.phone.trim() || '-'
       const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
 
@@ -765,7 +763,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         id: teacherId,
         name: cleanTeacherName,
         shortName: cleanShortName,
-        nip: cleanNip,
         phone: cleanPhone,
         classId: uniqueClassId,
         className: cleanClassName,
@@ -807,7 +804,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       const cleanTeacherName = input.teacherName.trim()
       const cleanClassName = input.className.trim().toUpperCase()
       const cleanRoom = input.room.trim() || existingClass.room
-      const cleanNip = input.nip.trim() || '-'
       const cleanPhone = input.phone.trim() || '-'
       const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
 
@@ -836,7 +832,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         id: resolvedTeacherId,
         name: cleanTeacherName,
         shortName: cleanShortName,
-        nip: cleanNip,
         phone: cleanPhone,
         classId: existingClass.id,
         className: cleanClassName,

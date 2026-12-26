@@ -17,7 +17,6 @@ export interface Teacher {
   id: string
   name: string
   shortName: string
-  nip: string
   phone: string
   classId: string
   className: string
