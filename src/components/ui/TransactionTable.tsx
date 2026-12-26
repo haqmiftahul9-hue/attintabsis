@@ -3,10 +3,17 @@ import { Search, ArrowUpDown, Printer, PencilLine, Check, Trash2 } from 'lucide-
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
+import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
-import { formatDateKeyShort, formatRupiah, formatTimeWib, getTransactionDateKey } from '@/lib/format'
-import type { CashFilterType, Transaction } from '@/types/savings'
+import {
+  formatDateKeyShort,
+  formatMonthKey,
+  formatRupiah,
+  formatTimeWib,
+  getTransactionDateKey,
+} from '@/lib/format'
+import type { CashFilterType, Student, Transaction } from '@/types/savings'
 
 interface TransactionTableProps {
   title?: string
@@ -39,6 +46,7 @@ export function TransactionTable({
 
   const [search, setSearch] = useState('')
   const [classFilter, setClassFilter] = useState('Semua')
+  const [monthFilter, setMonthFilter] = useState('Semua')
   const [dateFilter, setDateFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState<CashFilterType>(defaultType)
   const [statusFilter, setStatusFilter] = useState<'Semua' | 'Diterima' | 'Menunggu'>('Semua')
@@ -46,12 +54,22 @@ export function TransactionTable({
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc')
   const [page, setPage] = useState(1)
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
+  const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
+
+  const availableMonths = useMemo(() => {
+    const months = new Set<string>()
+    for (const tx of state.transactions) {
+      months.add(getTransactionDateKey(tx).slice(0, 7))
+    }
+    return Array.from(months).sort((a, b) => b.localeCompare(a))
+  }, [state.transactions])
 
   const matchingList = useMemo(() => {
     const q = search.trim().toLowerCase()
     return state.transactions.filter((tx) => {
       const txDate = getTransactionDateKey(tx)
-      if (onlyToday && !dateFilter && !tx.isToday) return false
+      if (onlyToday && !dateFilter && monthFilter === 'Semua' && !tx.isToday) return false
+      if (monthFilter !== 'Semua' && !txDate.startsWith(monthFilter)) return false
       if (dateFilter && txDate !== dateFilter) return false
       if (classFilter !== 'Semua' && tx.className !== classFilter) return false
       if (statusFilter !== 'Semua' && tx.status !== statusFilter) return false
@@ -69,13 +87,25 @@ export function TransactionTable({
       }
       return true
     })
-  }, [state.transactions, onlyToday, dateFilter, classFilter, statusFilter, typeFilter, search])
+  }, [state.transactions, onlyToday, monthFilter, dateFilter, classFilter, statusFilter, typeFilter, search])
+
+  const filteredTotals = useMemo(() => {
+    let deposit = 0
+    let withdrawal = 0
+    for (const tx of matchingList) {
+      if (tx.type === 'Setor') deposit += tx.amount
+      else withdrawal += tx.amount
+    }
+    return { deposit, withdrawal }
+  }, [matchingList])
 
   const sortedList = useMemo(() => {
     return [...matchingList].sort((a, b) => {
       const mul = sortDir === 'desc' ? -1 : 1
       if (sortBy === 'amount') return (a.amount - b.amount) * mul
-      return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * mul
+      if (a.createdAt < b.createdAt) return -1 * mul
+      if (a.createdAt > b.createdAt) return 1 * mul
+      return 0
     })
   }, [matchingList, sortBy, sortDir])
 
@@ -97,6 +127,7 @@ export function TransactionTable({
   const resetFilters = () => {
     setSearch('')
     setClassFilter('Semua')
+    setMonthFilter('Semua')
     setDateFilter('')
     setTypeFilter('Semua')
     setStatusFilter('Semua')
@@ -110,13 +141,27 @@ export function TransactionTable({
     >
       {/* Toolbar */}
       <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 id={headingId} className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
             {title}
           </h2>
           <span className="rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
             {totalMatchingCount} transaksi
           </span>
+          {(filteredTotals.deposit > 0 || filteredTotals.withdrawal > 0) && (
+            <span className="inline-flex flex-wrap items-center gap-2 text-[0.75rem] font-semibold tabular-nums">
+              {filteredTotals.deposit > 0 && (
+                <span className="text-on-deposit-subtle">
+                  {formatRupiah(filteredTotals.deposit, { signed: true })}
+                </span>
+              )}
+              {filteredTotals.withdrawal > 0 && (
+                <span className="text-on-withdrawal-subtle">
+                  {formatRupiah(-filteredTotals.withdrawal, { signed: true })}
+                </span>
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -155,6 +200,28 @@ export function TransactionTable({
             ))}
           </select>
 
+          {/* Month Dropdown */}
+          <select
+            aria-label="Filter bulan transaksi"
+            value={monthFilter}
+            onChange={(e) => {
+              const nextMonth = e.target.value
+              setMonthFilter(nextMonth)
+              if (nextMonth !== 'Semua' && dateFilter && !dateFilter.startsWith(nextMonth)) {
+                setDateFilter('')
+              }
+              setPage(1)
+            }}
+            className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+          >
+            <option value="Semua">Semua Bulan</option>
+            {availableMonths.map((ym) => (
+              <option key={ym} value={ym}>
+                {formatMonthKey(ym, { annotateOpening: true })}
+              </option>
+            ))}
+          </select>
+
           {/* Date Filter */}
           <div className="flex items-center gap-1">
             <input
@@ -162,15 +229,20 @@ export function TransactionTable({
               aria-label="Filter tanggal menabung"
               value={dateFilter}
               onChange={(e) => {
-                setDateFilter(e.target.value)
+                const nextDate = e.target.value
+                setDateFilter(nextDate)
+                if (nextDate && monthFilter !== 'Semua' && !nextDate.startsWith(monthFilter)) {
+                  setMonthFilter(nextDate.slice(0, 7))
+                }
                 setPage(1)
               }}
               className="h-8 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
             />
-            {dateFilter && (
+            {(dateFilter || monthFilter !== 'Semua') && (
               <button
                 type="button"
                 onClick={() => {
+                  setMonthFilter('Semua')
                   setDateFilter('')
                   setPage(1)
                 }}
@@ -318,7 +390,16 @@ export function TransactionTable({
                     </td>
                     <td data-stack-hide-label="true" className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-[0.8125rem] font-medium text-on-surface">{tx.studentName}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const found = state.students.find((s) => s.id === tx.studentId)
+                            if (found) setLedgerStudent(found)
+                          }}
+                          className="link-underline text-start text-[0.8125rem] font-medium text-on-surface hover:underline"
+                        >
+                          {tx.studentName}
+                        </button>
                         <span className="rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] leading-none text-on-surface-muted">
                           {tx.className}
                         </span>
@@ -420,6 +501,15 @@ export function TransactionTable({
         actorName={actorName}
         actorRole={actorRole}
         onClose={() => setDeletingTx(null)}
+      />
+
+      <StudentLedgerDialog
+        student={ledgerStudent}
+        onClose={() => setLedgerStudent(null)}
+        onPrintReceipt={(tx) => {
+          setLedgerStudent(null)
+          onPrintReceipt(tx)
+        }}
       />
     </section>
   )

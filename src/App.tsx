@@ -6,6 +6,7 @@ import { DashboardPage } from '@/pages/desktop/DashboardPage'
 import { TransactionsPage } from '@/pages/desktop/TransactionsPage'
 import { WithdrawalsPage } from '@/pages/desktop/WithdrawalsPage'
 import { ReconciliationPage } from '@/pages/desktop/ReconciliationPage'
+import { BankDepositsPage } from '@/pages/desktop/BankDepositsPage'
 import { AuditLogPage } from '@/pages/desktop/AuditLogPage'
 import { ReportsPage } from '@/pages/desktop/ReportsPage'
 import { StudentsPage } from '@/pages/desktop/StudentsPage'
@@ -26,6 +27,7 @@ function DesktopRoutes() {
           />
           <Route path="penarikan" element={<WithdrawalsPage onPrintReceipt={openReceipt} />} />
           <Route path="rekonsiliasi" element={<ReconciliationPage />} />
+          <Route path="setor-bank" element={<BankDepositsPage />} />
           <Route path="log-audit" element={<AuditLogPage />} />
           <Route path="laporan" element={<ReportsPage />} />
           <Route path="siswa" element={<StudentsPage onOpenNewTx={openNewTx} />} />

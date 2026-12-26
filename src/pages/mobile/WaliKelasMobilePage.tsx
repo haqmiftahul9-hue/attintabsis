@@ -15,11 +15,13 @@ import {
   Trash2,
   Users,
   Plus,
+  BookOpen,
 } from 'lucide-react'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
 import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
 import { StudentFormDialog } from '@/components/ui/StudentFormDialog'
 import { DeleteStudentDialog } from '@/components/ui/DeleteStudentDialog'
+import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
@@ -30,6 +32,7 @@ import {
   exportToCsv,
   formatDateKeyShort,
   formatDateKeyWithDay,
+  formatMonthKey,
   formatRupiah,
   formatRupiahInput,
   formatTimeWib,
@@ -40,13 +43,6 @@ import type { Student, Transaction } from '@/types/savings'
 
 type WaliTab = 'beranda' | 'input' | 'riwayat' | 'siswa' | 'rekap'
 
-// Pre-populated draft amounts matching Wali Kelas 4A screen (3 students = Rp 85.000)
-const INITIAL_4A_DRAFTS: Record<string, string> = {
-  's-4a-01': '20.000',
-  's-4a-02': '50.000',
-  's-4a-04': '15.000',
-}
-
 export function WaliKelasMobilePage() {
   const { state, recordBulkDeposits, setActiveTeacherClass } = useSavings()
   const { notify } = useToast()
@@ -54,13 +50,13 @@ export function WaliKelasMobilePage() {
 
   const activeClass =
     state.classes.find((c) => c.id === state.activeTeacherClassId) ??
-    state.classes.find((c) => c.id === '4A') ??
     state.classes[0]
 
   const [tab, setTab] = useState<WaliTab>('beranda')
   const [search, setSearch] = useState('')
   const [inputPage, setInputPage] = useState(1)
   const [selectedDate, setSelectedDate] = useState<string>(DEMO_TODAY)
+  const [historyMonthFilter, setHistoryMonthFilter] = useState<string>('Semua')
   const [historyDateFilter, setHistoryDateFilter] = useState<string>('')
   const [historySearch, setHistorySearch] = useState<string>('')
   const [historyPage, setHistoryPage] = useState(1)
@@ -68,9 +64,7 @@ export function WaliKelasMobilePage() {
   const [studentPage, setStudentPage] = useState(1)
   const [summaryPage, setSummaryPage] = useState(1)
 
-  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    activeClass.id === '4A' ? INITIAL_4A_DRAFTS : {},
-  )
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
   const [studentForm, setStudentForm] = useState<{
@@ -79,6 +73,7 @@ export function WaliKelasMobilePage() {
     student: Student | null
   }>({ open: false, mode: 'create', student: null })
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
+  const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
   const [notifOpen, setNotifOpen] = useState(false)
   const [classPickerOpen, setClassPickerOpen] = useState(false)
 
@@ -141,10 +136,25 @@ export function WaliKelasMobilePage() {
     [state.transactions, activeClass.id],
   )
 
+  const monthlySummary = useMemo(() => {
+    const map = new Map<string, { monthKey: string; totalSetor: number; totalTarik: number; count: number }>()
+    for (const tx of classTransactions) {
+      const monthKey = getTransactionDateKey(tx).slice(0, 7)
+      const current = map.get(monthKey) ?? { monthKey, totalSetor: 0, totalTarik: 0, count: 0 }
+      if (tx.type === 'Setor') current.totalSetor += tx.amount
+      else current.totalTarik += tx.amount
+      current.count += 1
+      map.set(monthKey, current)
+    }
+    return Array.from(map.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey))
+  }, [classTransactions])
+
   const filteredHistoryTransactions = useMemo(() => {
     const q = historySearch.trim().toLowerCase()
     return classTransactions.filter((t) => {
-      if (historyDateFilter && getTransactionDateKey(t) !== historyDateFilter) return false
+      const txDate = getTransactionDateKey(t)
+      if (historyMonthFilter !== 'Semua' && !txDate.startsWith(historyMonthFilter)) return false
+      if (historyDateFilter && txDate !== historyDateFilter) return false
       if (
         q &&
         !t.studentName.toLowerCase().includes(q) &&
@@ -155,7 +165,17 @@ export function WaliKelasMobilePage() {
       }
       return true
     })
-  }, [classTransactions, historyDateFilter, historySearch])
+  }, [classTransactions, historyMonthFilter, historyDateFilter, historySearch])
+
+  const historyTotals = useMemo(() => {
+    let deposit = 0
+    let withdrawal = 0
+    for (const tx of filteredHistoryTransactions) {
+      if (tx.type === 'Setor') deposit += tx.amount
+      else withdrawal += tx.amount
+    }
+    return { deposit, withdrawal }
+  }, [filteredHistoryTransactions])
 
   const totalHistoryPages = Math.max(1, Math.ceil(filteredHistoryTransactions.length / DEFAULT_PAGE_SIZE))
   const safeHistoryPage = Math.min(historyPage, totalHistoryPages)
@@ -260,9 +280,10 @@ export function WaliKelasMobilePage() {
 
   const handleSwitchClass = (classId: string) => {
     setActiveTeacherClass(classId)
-    setDrafts(classId === '4A' ? INITIAL_4A_DRAFTS : {})
+    setDrafts({})
     setSearch('')
     setHistorySearch('')
+    setHistoryMonthFilter('Semua')
     setHistoryDateFilter('')
     setStudentSearch('')
     setInputPage(1)
@@ -450,14 +471,18 @@ export function WaliKelasMobilePage() {
                           className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                         >
                           <div className="flex min-w-0 flex-col gap-0.5">
-                            <div className="flex flex-wrap items-baseline gap-1.5">
-                              <span className="truncate text-[0.8125rem] font-medium text-on-surface">
+                            <button
+                              type="button"
+                              onClick={() => setLedgerStudent(student)}
+                              className="flex flex-wrap items-baseline gap-1.5 text-start"
+                            >
+                              <span className="truncate text-[0.8125rem] font-medium text-on-surface underline-offset-2 hover:underline">
                                 {student.name}
                               </span>
                               <span className="font-mono text-[0.75rem] text-muted tabular-nums">
                                 {student.nis}
                               </span>
-                            </div>
+                            </button>
                             <span className="text-[0.75rem] text-muted tabular-nums">
                               Saldo: {formatRupiah(student.balance)}
                             </span>
@@ -531,32 +556,74 @@ export function WaliKelasMobilePage() {
                 />
               </label>
 
-              {/* Date Filter on History */}
-              <div className="flex items-center gap-2">
+              {/* Month & Date Filter on History */}
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  aria-label="Filter riwayat berdasarkan bulan"
+                  value={historyMonthFilter}
+                  onChange={(e) => {
+                    const nextMonth = e.target.value
+                    setHistoryMonthFilter(nextMonth)
+                    if (nextMonth !== 'Semua' && historyDateFilter && !historyDateFilter.startsWith(nextMonth)) {
+                      setHistoryDateFilter('')
+                    }
+                    setHistoryPage(1)
+                  }}
+                  className="h-9 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+                >
+                  <option value="Semua">Semua Bulan</option>
+                  {monthlySummary.map((m) => (
+                    <option key={m.monthKey} value={m.monthKey}>
+                      {formatMonthKey(m.monthKey, { annotateOpening: true })}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="date"
                   aria-label="Filter riwayat berdasarkan tanggal menabung"
                   value={historyDateFilter}
                   onChange={(e) => {
-                    setHistoryDateFilter(e.target.value)
+                    const nextDate = e.target.value
+                    setHistoryDateFilter(nextDate)
+                    if (nextDate && historyMonthFilter !== 'Semua' && !nextDate.startsWith(historyMonthFilter)) {
+                      setHistoryMonthFilter(nextDate.slice(0, 7))
+                    }
                     setHistoryPage(1)
                   }}
-                  className="h-9 flex-1 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                  className="h-9 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
                 />
-                {(historyDateFilter || historySearch) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHistoryDateFilter('')
-                      setHistorySearch('')
-                      setHistoryPage(1)
-                    }}
-                    className="h-9 rounded-sm border border-outline bg-surface-card px-3 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
-                  >
-                    Reset
-                  </button>
-                )}
               </div>
+
+              {(historyMonthFilter !== 'Semua' || historyDateFilter || historySearch || historyTotals.deposit > 0 || historyTotals.withdrawal > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
+                    {historyTotals.deposit > 0 && (
+                      <span className="text-on-deposit-subtle">
+                        {formatRupiah(historyTotals.deposit, { signed: true })}
+                      </span>
+                    )}
+                    {historyTotals.withdrawal > 0 && (
+                      <span className="text-on-withdrawal-subtle">
+                        {formatRupiah(-historyTotals.withdrawal, { signed: true })}
+                      </span>
+                    )}
+                  </div>
+                  {(historyMonthFilter !== 'Semua' || historyDateFilter || historySearch) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHistoryMonthFilter('Semua')
+                        setHistoryDateFilter('')
+                        setHistorySearch('')
+                        setHistoryPage(1)
+                      }}
+                      className="rounded-sm border border-outline bg-surface-card px-2.5 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              )}
 
               <p className="text-[0.75rem] text-on-surface-muted">
                 Ketuk <strong>Edit</strong> atau <strong>Hapus</strong> untuk koreksi. Setiap perubahan tercatat di Log Aktivitas TU.
@@ -577,9 +644,16 @@ export function WaliKelasMobilePage() {
                         <div key={tx.id} className="flex flex-col gap-2 px-3.5 py-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-[0.8125rem] font-semibold text-on-surface">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const found = state.students.find((s) => s.id === tx.studentId)
+                                  if (found) setLedgerStudent(found)
+                                }}
+                                className="block max-w-full truncate text-start text-[0.8125rem] font-semibold text-on-surface hover:underline"
+                              >
                                 {tx.studentName}
-                              </p>
+                              </button>
                               <p className="text-[0.75rem] text-muted tabular-nums">
                                 <span className={tx.isToday ? 'text-on-surface-muted' : 'font-semibold text-on-audit-subtle'}>
                                   {formatDateKeyShort(txDate)}
@@ -700,17 +774,25 @@ export function WaliKelasMobilePage() {
                         </div>
 
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearch(student.nis)
-                              setInputPage(1)
-                              setTab('input')
-                            }}
-                            className="rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
-                          >
-                            + Setor
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => setLedgerStudent(student)}
+                              className="inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                            >
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              Riwayat
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearch(student.nis)
+                                setInputPage(1)
+                                setTab('input')
+                              }}
+                              className="rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
+                            >
+                              + Setor
+                            </button>
                           <button
                             type="button"
                             onClick={() => setStudentForm({ open: true, mode: 'edit', student })}
@@ -767,6 +849,55 @@ export function WaliKelasMobilePage() {
                 </p>
               </div>
 
+              {/* Rekap per Bulan */}
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                <header className="border-b border-outline px-3.5 py-2.5">
+                  <h2 className="text-[0.8125rem] font-semibold text-on-surface">Ringkasan per Bulan</h2>
+                </header>
+                {monthlySummary.length === 0 ? (
+                  <p className="px-3.5 py-4 text-center text-[0.75rem] text-muted">
+                    Belum ada catatan tabungan.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-outline">
+                    {monthlySummary.map((m) => (
+                      <button
+                        key={m.monthKey}
+                        type="button"
+                        onClick={() => {
+                          setHistoryMonthFilter(m.monthKey)
+                          setHistoryDateFilter('')
+                          setHistoryPage(1)
+                          setTab('riwayat')
+                        }}
+                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-surface"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[0.8125rem] font-medium text-on-surface">
+                            {formatMonthKey(m.monthKey, { annotateOpening: true })}
+                          </p>
+                          <p className="text-[0.75rem] text-muted tabular-nums">
+                            {m.count} transaksi
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                          {m.totalSetor > 0 && (
+                            <p className="text-[0.8125rem] font-semibold text-on-deposit-subtle">
+                              {formatRupiah(m.totalSetor, { signed: true })}
+                            </p>
+                          )}
+                          {m.totalTarik > 0 && (
+                            <p className="text-[0.75rem] font-medium text-on-withdrawal-subtle">
+                              {formatRupiah(-m.totalTarik, { signed: true })}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Rekap per Tanggal Menabung */}
               <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
                 <header className="border-b border-outline px-3.5 py-2.5">
@@ -783,6 +914,7 @@ export function WaliKelasMobilePage() {
                         key={d.dateKey}
                         type="button"
                         onClick={() => {
+                          setHistoryMonthFilter(d.dateKey.slice(0, 7))
                           setHistoryDateFilter(d.dateKey)
                           setHistoryPage(1)
                           setTab('riwayat')
@@ -841,7 +973,12 @@ export function WaliKelasMobilePage() {
                     .sort((a, b) => b.balance - a.balance)
                     .slice(0, 5)
                     .map((s) => (
-                      <div key={s.id} className="flex items-center justify-between px-3.5 py-2.5">
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setLedgerStudent(s)}
+                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-surface"
+                      >
                         <div className="min-w-0">
                           <p className="truncate text-[0.8125rem] font-medium text-on-surface">{s.name}</p>
                           <p className="font-mono text-[0.75rem] text-muted">{s.nis}</p>
@@ -849,7 +986,7 @@ export function WaliKelasMobilePage() {
                         <span className="shrink-0 text-[0.8125rem] font-semibold text-on-surface tabular-nums">
                           {formatRupiah(s.balance)}
                         </span>
-                      </div>
+                      </button>
                     ))}
                 </div>
               </div>
@@ -941,6 +1078,13 @@ export function WaliKelasMobilePage() {
       <DeleteStudentDialog
         student={deletingStudent}
         onClose={() => setDeletingStudent(null)}
+      />
+
+      {/* Per-Student Buku Tabungan Dialog */}
+      <StudentLedgerDialog
+        student={ledgerStudent}
+        compact
+        onClose={() => setLedgerStudent(null)}
       />
 
       {/* Notifications Dialog */}

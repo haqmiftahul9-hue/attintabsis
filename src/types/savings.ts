@@ -76,6 +76,20 @@ export interface AuditLog {
   acknowledged: boolean
 }
 
+export interface BankDeposit {
+  id: string
+  monthKey: string // YYYY-MM bulan tabungan yang disetor
+  depositDate: string // YYYY-MM-DD tanggal setor cash ke bank
+  amount: number
+  bankName: string
+  accountNumber?: string
+  referenceNo?: string
+  note?: string
+  actorName: string
+  createdAt: string
+  updatedAt?: string
+}
+
 export interface SavingsState {
   academicYear: string
   classes: SchoolClass[]
@@ -83,6 +97,7 @@ export interface SavingsState {
   students: Student[]
   transactions: Transaction[]
   auditLogs: AuditLog[]
+  bankDeposits: BankDeposit[]
   activeTeacherClassId: string
   lastSyncedAt: string
 }

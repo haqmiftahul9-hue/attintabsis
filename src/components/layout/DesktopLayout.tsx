@@ -5,6 +5,7 @@ import {
   ReceiptText,
   Banknote,
   ClipboardCheck,
+  Landmark,
   History,
   FileSpreadsheet,
   GraduationCap,
@@ -21,10 +22,11 @@ import { NativeDialog } from '@/components/ui/NativeDialog'
 import { CommandPalette } from '@/components/ui/CommandPalette'
 import { TransactionModal } from '@/components/ui/TransactionModal'
 import { ReceiptDialog } from '@/components/ui/ReceiptDialog'
+import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
 import { exportToCsv, formatDateKeyShort, formatFullDateTime, getTransactionDateKey } from '@/lib/format'
-import type { Transaction, TransactionType } from '@/types/savings'
+import type { Student, Transaction, TransactionType } from '@/types/savings'
 
 interface NavItem {
   label: string
@@ -38,6 +40,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/transaksi': 'Transaksi Harian',
   '/penarikan': 'Penarikan Dana',
   '/rekonsiliasi': 'Rekonsiliasi Kas',
+  '/setor-bank': 'Setor ke Bank',
   '/log-audit': 'Log Aktivitas & Edit',
   '/laporan': 'Rekap & Laporan',
   '/siswa': 'Data Siswa & Kelas',
@@ -77,6 +80,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
     type: 'Tarik',
   })
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null)
+  const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
 
   const pageTitle = ROUTE_TITLES[location.pathname] ?? 'Dashboard'
 
@@ -103,6 +107,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
         { label: 'Transaksi Harian', to: '/transaksi', icon: ReceiptText },
         { label: 'Penarikan Dana', to: '/penarikan', icon: Banknote },
         { label: 'Rekonsiliasi Kas', to: '/rekonsiliasi', icon: ClipboardCheck },
+        { label: 'Setor ke Bank', to: '/setor-bank', icon: Landmark },
       ],
     },
     {
@@ -365,6 +370,16 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
         onOpenNewTx={(type, studentId) => openNewTx(type, studentId)}
+        onOpenStudentLedger={(student) => setLedgerStudent(student)}
+      />
+
+      <StudentLedgerDialog
+        student={ledgerStudent}
+        onClose={() => setLedgerStudent(null)}
+        onPrintReceipt={(tx) => {
+          setLedgerStudent(null)
+          setReceiptTx(tx)
+        }}
       />
 
       <TransactionModal

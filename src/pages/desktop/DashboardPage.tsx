@@ -27,6 +27,7 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
 
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
   const latestAudits = state.auditLogs.slice(0, 3)
+  const activeStudentCount = state.students.filter((s) => s.active).length
 
   return (
     <>
@@ -44,8 +45,8 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
             <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
               {formatRupiah(totalSchoolBalance)}
             </p>
-            <p className="text-[0.75rem] font-medium text-on-deposit-subtle tabular-nums">
-              +4,2% dibanding bulan lalu
+            <p className="text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
+              {activeStudentCount} siswa aktif • {state.classes.length} kelas
             </p>
           </div>
         </article>
@@ -127,7 +128,12 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
           </header>
 
           <div className="flex flex-1 flex-col divide-y divide-outline">
-            {latestAudits.map((log) => (
+            {latestAudits.length === 0 ? (
+              <p className="py-6 text-center text-[0.75rem] text-muted">
+                Belum ada koreksi atau penghapusan transaksi.
+              </p>
+            ) : (
+              latestAudits.map((log) => (
               <div key={log.id} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[0.75rem] font-semibold text-on-surface">
@@ -162,7 +168,8 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
                   Alasan: {log.reason}
                 </p>
               </div>
-            ))}
+            ))
+            )}
           </div>
 
           <footer className="flex items-center justify-between border-t border-outline pt-2.5">
@@ -179,8 +186,7 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
 
       {/* Row 3: Full-Width Real-time Transactions Table */}
       <TransactionTable
-        title="Rekap & Transaksi Real-time"
-        onlyToday
+        title="Rekap & Transaksi Terbaru"
         onEdit={(tx) => setEditingTx(tx)}
         onPrintReceipt={onPrintReceipt}
       />

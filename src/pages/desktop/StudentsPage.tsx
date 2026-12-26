@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, Search, PencilLine, Trash2 } from 'lucide-react'
+import { Plus, Search, PencilLine, Trash2, BookOpen } from 'lucide-react'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { StudentFormDialog } from '@/components/ui/StudentFormDialog'
 import { DeleteStudentDialog } from '@/components/ui/DeleteStudentDialog'
+import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { formatRupiah } from '@/lib/format'
 import type { Student, TransactionType } from '@/types/savings'
@@ -25,6 +26,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
     student: null,
   })
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
+  const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
 
   useEffect(() => {
     const kelas = searchParams.get('kelas')
@@ -148,7 +150,13 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                       {s.nis}
                     </td>
                     <td data-stack-hide-label="true" className="px-4 py-2.5 text-[0.8125rem] font-medium text-on-surface">
-                      {s.name}
+                      <button
+                        type="button"
+                        onClick={() => setLedgerStudent(s)}
+                        className="link-underline text-start font-medium text-on-surface hover:underline"
+                      >
+                        {s.name}
+                      </button>
                     </td>
                     <td data-label="Kelas" className="px-4 py-2.5">
                       <span className="rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] text-on-surface-muted">
@@ -163,7 +171,13 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                         </span>
                       )}
                     </td>
-                    <td data-label="Saldo" data-stack-align="end" className="px-4 py-2.5 text-end text-[0.8125rem] font-semibold text-on-surface tabular-nums">
+                    <td
+                      data-label="Saldo"
+                      data-stack-align="end"
+                      className={`px-4 py-2.5 text-end text-[0.8125rem] font-semibold tabular-nums ${
+                        s.balance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'
+                      }`}
+                    >
                       {formatRupiah(s.balance)}
                     </td>
                     <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-4 py-2.5 text-end">
@@ -186,6 +200,15 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                             </button>
                           </>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setLedgerStudent(s)}
+                          aria-label={`Lihat riwayat tabungan ${s.name}`}
+                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                        >
+                          <BookOpen className="h-3 w-3" aria-hidden="true" />
+                          <span>Riwayat</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setFormState({ open: true, mode: 'edit', student: s })}
@@ -226,7 +249,11 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
         open={formState.open}
         mode={formState.mode}
         student={formState.student}
-        defaultClassId={classFilter !== 'Semua' && classFilter !== 'Alumni' ? classFilter : '4A'}
+        defaultClassId={
+          classFilter !== 'Semua' && classFilter !== 'Alumni'
+            ? classFilter
+            : (state.classes[0]?.id ?? '1 MADINAH')
+        }
         actorName="Ibu Ratna"
         actorRole="Admin TU"
         onClose={() => setFormState((prev) => ({ ...prev, open: false }))}
@@ -235,6 +262,11 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
       <DeleteStudentDialog
         student={deletingStudent}
         onClose={() => setDeletingStudent(null)}
+      />
+
+      <StudentLedgerDialog
+        student={ledgerStudent}
+        onClose={() => setLedgerStudent(null)}
       />
     </>
   )

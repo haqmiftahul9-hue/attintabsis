@@ -29,7 +29,7 @@ interface EditTransactionSheetProps {
 export function EditTransactionSheet({
   transaction,
   variant = 'sheet',
-  actorName = 'Bu Siti',
+  actorName = 'Wali Kelas',
   actorRole = 'Wali Kelas',
   onClose,
 }: EditTransactionSheetProps) {

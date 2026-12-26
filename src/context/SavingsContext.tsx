@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { createInitialState } from '@/data/seed'
+import { BASELINE_TX_MAP, createInitialState, EXCEL_TX_PREFIX, SEED_TRANSACTIONS } from '@/data/seed'
 import {
   combineDateWithCurrentTimeIso,
   combineDateWithTimeFromIso,
@@ -8,6 +8,7 @@ import {
 } from '@/lib/format'
 import type {
   AuditLog,
+  BankDeposit,
   SavingsState,
   SchoolClass,
   Student,
@@ -16,35 +17,134 @@ import type {
   TransactionType,
 } from '@/types/savings'
 
-const STORAGE_KEY = 'tabungan_siswa_state_v1'
+const LEGACY_STORAGE_KEYS = [
+  'tabungan_siswa_state_v1',
+  'tabungan_siswa_state_v2_sdit_attin_2026',
+]
+const STORAGE_KEY = 'tabungan_siswa_state_v3_sdit_attin_full'
+
+interface PersistedSavingsDelta {
+  academicYear: string
+  classes: SchoolClass[]
+  teachers: Teacher[]
+  students: Student[]
+  auditLogs: AuditLog[]
+  bankDeposits?: BankDeposit[]
+  activeTeacherClassId: string
+  lastSyncedAt: string
+  customTransactions: Transaction[]
+  editedExcelTransactions: Transaction[]
+  deletedExcelTxIds: string[]
+}
+
+function isTxModified(tx: Transaction, baseline: Transaction): boolean {
+  return (
+    tx.amount !== baseline.amount ||
+    tx.type !== baseline.type ||
+    tx.status !== baseline.status ||
+    tx.edited !== baseline.edited ||
+    tx.studentName !== baseline.studentName ||
+    tx.studentNis !== baseline.studentNis ||
+    tx.classId !== baseline.classId ||
+    tx.className !== baseline.className ||
+    (tx.note ?? '') !== (baseline.note ?? '') ||
+    (tx.editReason ?? '') !== (baseline.editReason ?? '') ||
+    (tx.transactionDate ?? '') !== (baseline.transactionDate ?? '') ||
+    tx.createdAt !== baseline.createdAt
+  )
+}
+
+function persistState(state: SavingsState): void {
+  const customTransactions: Transaction[] = []
+  const editedExcelTransactions: Transaction[] = []
+  const presentExcelIds = new Set<string>()
+
+  for (const tx of state.transactions) {
+    if (tx.id.startsWith(EXCEL_TX_PREFIX)) {
+      presentExcelIds.add(tx.id)
+      const baseline = BASELINE_TX_MAP.get(tx.id)
+      if (!baseline || isTxModified(tx, baseline)) {
+        editedExcelTransactions.push(tx)
+      }
+    } else {
+      customTransactions.push(tx)
+    }
+  }
+
+  const deletedExcelTxIds: string[] = []
+  for (const id of BASELINE_TX_MAP.keys()) {
+    if (!presentExcelIds.has(id)) {
+      deletedExcelTxIds.push(id)
+    }
+  }
+
+  const payload: PersistedSavingsDelta = {
+    academicYear: state.academicYear,
+    classes: state.classes,
+    teachers: state.teachers,
+    students: state.students,
+    auditLogs: state.auditLogs,
+    bankDeposits: state.bankDeposits,
+    activeTeacherClassId: state.activeTeacherClassId,
+    lastSyncedAt: state.lastSyncedAt,
+    customTransactions,
+    editedExcelTransactions,
+    deletedExcelTxIds,
+  }
+
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+}
+
+function normalizeTx(tx: Transaction): Transaction {
+  const txDate = getTransactionDateKey(tx)
+  return {
+    ...tx,
+    transactionDate: txDate,
+    isToday: txDate === DEMO_TODAY,
+  }
+}
 
 function loadState(): SavingsState {
   const fallback = createInitialState()
   try {
+    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+      window.localStorage.removeItem(legacyKey)
+    }
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SavingsState>
+      const parsed = JSON.parse(raw) as Partial<PersistedSavingsDelta>
       if (
         parsed &&
         Array.isArray(parsed.students) &&
-        Array.isArray(parsed.transactions) &&
         Array.isArray(parsed.classes) &&
         parsed.classes.length > 0
       ) {
+        const deletedSet = new Set(Array.isArray(parsed.deletedExcelTxIds) ? parsed.deletedExcelTxIds : [])
+        const editedMap = new Map<string, Transaction>()
+        if (Array.isArray(parsed.editedExcelTransactions)) {
+          for (const tx of parsed.editedExcelTransactions) {
+            editedMap.set(tx.id, normalizeTx(tx))
+          }
+        }
+        const customList = Array.isArray(parsed.customTransactions)
+          ? parsed.customTransactions.map(normalizeTx)
+          : []
+
+        const mergedExcel: Transaction[] = []
+        for (const baseTx of SEED_TRANSACTIONS) {
+          if (deletedSet.has(baseTx.id)) continue
+          const override = editedMap.get(baseTx.id)
+          mergedExcel.push(override ?? { ...baseTx, isToday: baseTx.transactionDate === DEMO_TODAY })
+        }
+
         return {
           academicYear: parsed.academicYear || fallback.academicYear,
           classes: parsed.classes,
           teachers: Array.isArray(parsed.teachers) ? parsed.teachers : fallback.teachers,
           students: parsed.students,
-          transactions: parsed.transactions.map((t) => {
-            const txDate = getTransactionDateKey(t)
-            return {
-              ...t,
-              transactionDate: txDate,
-              isToday: txDate === DEMO_TODAY,
-            }
-          }),
+          transactions: [...customList, ...mergedExcel],
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+          bankDeposits: Array.isArray(parsed.bankDeposits) ? parsed.bankDeposits : [],
           activeTeacherClassId: parsed.classes.some((c) => c.id === parsed.activeTeacherClassId)
             ? (parsed.activeTeacherClassId as string)
             : parsed.classes[0].id,
@@ -53,7 +153,7 @@ function loadState(): SavingsState {
       }
     }
   } catch {
-    // Fallback to clean seed state if localStorage is unavailable or corrupted
+    // Fallback to clean Excel baseline if localStorage is unavailable or corrupted
   }
   return fallback
 }
@@ -147,6 +247,17 @@ export interface SaveTeacherInput {
   phone: string
 }
 
+export interface SaveBankDepositInput {
+  monthKey: string // YYYY-MM
+  depositDate: string // YYYY-MM-DD
+  amount: number
+  bankName: string
+  accountNumber?: string
+  referenceNo?: string
+  note?: string
+  actorName?: string
+}
+
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true } & T)
   | { ok: false; error: string }
@@ -162,6 +273,7 @@ interface SavingsContextValue {
   pendingCashAmount: number
   pendingTransactions: Transaction[]
   unreadAuditCount: number
+  totalBankDeposited: number
   // Transaction CRUD
   recordTransaction: (input: AddTransactionInput) => ActionResult<{ tx: Transaction }>
   recordBulkDeposits: (
@@ -191,6 +303,13 @@ interface SavingsContextValue {
   ) => ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>
   deleteTeacher: (teacherId: string) => ActionResult
   deleteEmptyClass: (classId: string) => ActionResult
+  // Bank Deposit CRUD (Admin)
+  addBankDeposit: (input: SaveBankDepositInput) => ActionResult<{ deposit: BankDeposit }>
+  updateBankDeposit: (
+    id: string,
+    input: SaveBankDepositInput,
+  ) => ActionResult<{ deposit: BankDeposit }>
+  deleteBankDeposit: (id: string) => ActionResult
   // Promotion & Session
   runBatchPromotion: (mapping: Record<string, string | 'ALUMNI'>) => number
   setActiveTeacherClass: (classId: string) => void
@@ -204,7 +323,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      persistState(state)
     } catch {
       // Ignore quota errors gracefully
     }
@@ -971,6 +1090,115 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     [state.academicYear, state.students],
   )
 
+  const addBankDeposit = useCallback(
+    (input: SaveBankDepositInput): ActionResult<{ deposit: BankDeposit }> => {
+      const cleanMonth = input.monthKey.trim()
+      const cleanDate = input.depositDate.trim()
+      const cleanBank = input.bankName.trim()
+      const cleanAmount = Math.round(input.amount)
+
+      if (!/^\d{4}-\d{2}$/.test(cleanMonth)) {
+        return { ok: false, error: 'Bulan tabungan tidak valid (format YYYY-MM).' }
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+        return { ok: false, error: 'Tanggal setor ke bank wajib diisi.' }
+      }
+      if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+        return { ok: false, error: 'Nominal setoran ke bank harus lebih dari Rp 0.' }
+      }
+      if (cleanBank.length < 2) {
+        return { ok: false, error: 'Nama bank tujuan wajib diisi.' }
+      }
+
+      const timestamp = new Date().toISOString()
+      const deposit: BankDeposit = {
+        id: `bd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        monthKey: cleanMonth,
+        depositDate: cleanDate,
+        amount: cleanAmount,
+        bankName: cleanBank,
+        accountNumber: input.accountNumber?.trim() || undefined,
+        referenceNo: input.referenceNo?.trim() || undefined,
+        note: input.note?.trim() || undefined,
+        actorName: input.actorName?.trim() || 'Ibu Ratna',
+        createdAt: timestamp,
+      }
+
+      setState((prev) => ({
+        ...prev,
+        lastSyncedAt: timestamp,
+        bankDeposits: [deposit, ...prev.bankDeposits],
+      }))
+
+      return { ok: true, deposit }
+    },
+    [],
+  )
+
+  const updateBankDeposit = useCallback(
+    (id: string, input: SaveBankDepositInput): ActionResult<{ deposit: BankDeposit }> => {
+      const existing = state.bankDeposits.find((b) => b.id === id)
+      if (!existing) {
+        return { ok: false, error: 'Data setoran bank tidak ditemukan.' }
+      }
+      const cleanMonth = input.monthKey.trim()
+      const cleanDate = input.depositDate.trim()
+      const cleanBank = input.bankName.trim()
+      const cleanAmount = Math.round(input.amount)
+
+      if (!/^\d{4}-\d{2}$/.test(cleanMonth)) {
+        return { ok: false, error: 'Bulan tabungan tidak valid (format YYYY-MM).' }
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+        return { ok: false, error: 'Tanggal setor ke bank wajib diisi.' }
+      }
+      if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+        return { ok: false, error: 'Nominal setoran ke bank harus lebih dari Rp 0.' }
+      }
+      if (cleanBank.length < 2) {
+        return { ok: false, error: 'Nama bank tujuan wajib diisi.' }
+      }
+
+      const timestamp = new Date().toISOString()
+      const updated: BankDeposit = {
+        ...existing,
+        monthKey: cleanMonth,
+        depositDate: cleanDate,
+        amount: cleanAmount,
+        bankName: cleanBank,
+        accountNumber: input.accountNumber?.trim() || undefined,
+        referenceNo: input.referenceNo?.trim() || undefined,
+        note: input.note?.trim() || undefined,
+        actorName: input.actorName?.trim() || existing.actorName,
+        updatedAt: timestamp,
+      }
+
+      setState((prev) => ({
+        ...prev,
+        lastSyncedAt: timestamp,
+        bankDeposits: prev.bankDeposits.map((b) => (b.id === id ? updated : b)),
+      }))
+
+      return { ok: true, deposit: updated }
+    },
+    [state.bankDeposits],
+  )
+
+  const deleteBankDeposit = useCallback(
+    (id: string): ActionResult => {
+      if (!state.bankDeposits.some((b) => b.id === id)) {
+        return { ok: false, error: 'Data setoran bank tidak ditemukan.' }
+      }
+      setState((prev) => ({
+        ...prev,
+        lastSyncedAt: new Date().toISOString(),
+        bankDeposits: prev.bankDeposits.filter((b) => b.id !== id),
+      }))
+      return { ok: true }
+    },
+    [state.bankDeposits],
+  )
+
   const setActiveTeacherClass = useCallback((classId: string) => {
     setState((prev) => ({ ...prev, activeTeacherClassId: classId }))
   }, [])
@@ -1015,6 +1243,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     }
 
     const unreadAuditCount = state.auditLogs.reduce((acc, a) => acc + (a.acknowledged ? 0 : 1), 0)
+    const totalBankDeposited = state.bankDeposits.reduce((acc, b) => acc + b.amount, 0)
 
     return {
       totalSchoolBalance,
@@ -1025,8 +1254,9 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       pendingCashAmount,
       pendingTransactions,
       unreadAuditCount,
+      totalBankDeposited,
     }
-  }, [state.students, state.transactions, state.auditLogs])
+  }, [state.students, state.transactions, state.auditLogs, state.bankDeposits])
 
   const value = useMemo<SavingsContextValue>(
     () => ({
@@ -1048,6 +1278,9 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       updateTeacherClass,
       deleteTeacher,
       deleteEmptyClass,
+      addBankDeposit,
+      updateBankDeposit,
+      deleteBankDeposit,
       runBatchPromotion,
       setActiveTeacherClass,
       resetDemoData,
@@ -1071,6 +1304,9 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       updateTeacherClass,
       deleteTeacher,
       deleteEmptyClass,
+      addBankDeposit,
+      updateBankDeposit,
+      deleteBankDeposit,
       runBatchPromotion,
       setActiveTeacherClass,
       resetDemoData,

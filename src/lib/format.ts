@@ -37,10 +37,8 @@ export function formatRupiah(amount: number, opts?: { signed?: boolean; compactZ
   const absValue = Math.abs(Math.round(amount))
   if (opts?.compactZero && absValue === 0) return 'Rp 0'
   const formatted = rupiahFormatter.format(absValue)
-  if (opts?.signed) {
-    if (amount > 0) return `+Rp\u00A0${formatted}`
-    if (amount < 0) return `-Rp\u00A0${formatted}`
-  }
+  if (amount < 0) return `-Rp\u00A0${formatted}`
+  if (opts?.signed && amount > 0) return `+Rp\u00A0${formatted}`
   return `Rp\u00A0${formatted}`
 }
 
@@ -85,6 +83,33 @@ export function formatDateKeyShort(dateKey: string): string {
 export function formatDateKeyWithDay(dateKey: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return formatShortDate(dateKey)
   return weekdayDateFormatter.format(new Date(`${dateKey}T12:00:00+07:00`))
+}
+
+const MONTH_LABELS_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+]
+
+export function formatMonthKey(ym: string, opts?: { annotateOpening?: boolean }): string {
+  const match = ym.match(/^(\d{4})-(\d{2})$/)
+  if (!match) return ym
+  const year = match[1]
+  const monthIdx = Number(match[2]) - 1
+  const label = MONTH_LABELS_ID[monthIdx] ?? match[2]
+  if (opts?.annotateOpening && ym === '2026-07') {
+    return `${label} ${year} (Saldo Awal)`
+  }
+  return `${label} ${year}`
 }
 
 export function getTransactionDateKey(tx: { transactionDate?: string; createdAt: string }): string {

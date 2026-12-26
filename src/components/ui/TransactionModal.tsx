@@ -60,14 +60,13 @@ export function TransactionModal({
       }
     }
 
-    const first4a = state.students.find((st) => st.active && st.classId === '4A')
-    if (first4a) {
-      setClassFilter('4A')
-      setStudentId(first4a.id)
+    const firstActive = state.students.find((st) => st.active)
+    if (firstActive) {
+      setClassFilter(firstActive.classId)
+      setStudentId(firstActive.id)
     } else {
-      const firstActive = state.students.find((st) => st.active)
       setClassFilter('Semua')
-      setStudentId(firstActive?.id ?? '')
+      setStudentId('')
     }
   }, [open, defaultType, defaultStudentId, state.students])
 

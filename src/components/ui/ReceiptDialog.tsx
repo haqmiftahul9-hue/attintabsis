@@ -47,7 +47,7 @@ export function ReceiptDialog({ transaction, onClose }: ReceiptDialogProps) {
           <div className="rounded-md border border-dashed border-outline-strong bg-surface p-4 font-mono text-[0.75rem] leading-[1.6]">
             <div className="border-b border-dashed border-outline-strong pb-3 text-center font-sans">
               <p className="text-[0.875rem] font-bold text-on-surface">Tabungan Siswa</p>
-              <p className="text-[0.75rem] text-on-surface-muted">Unit Tata Usaha Sekolah</p>
+              <p className="text-[0.75rem] text-on-surface-muted">SDIT ATTIN SUMBAR • Unit Tata Usaha</p>
             </div>
 
             <dl className="mt-3 space-y-1.5 text-[0.75rem]">

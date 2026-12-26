@@ -16,11 +16,13 @@ import {
   GraduationCap,
   IdCard,
   ClipboardCheck,
+  Landmark,
 } from 'lucide-react'
 import { TransactionModal } from '@/components/ui/TransactionModal'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
 import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
 import { ReceiptDialog } from '@/components/ui/ReceiptDialog'
+import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
 import { useSavings } from '@/context/SavingsContext'
@@ -29,12 +31,13 @@ import {
   exportToCsv,
   formatDateKeyShort,
   formatFullDateTime,
+  formatMonthKey,
   formatRelativeTime,
   formatRupiah,
   formatTimeWib,
   getTransactionDateKey,
 } from '@/lib/format'
-import type { Transaction, TransactionType } from '@/types/savings'
+import type { Student, Transaction, TransactionType } from '@/types/savings'
 
 type AdminTab = 'beranda' | 'transaksi' | 'log-edit' | 'lainnya'
 
@@ -54,6 +57,7 @@ export function AdminMobilePage() {
   const [tab, setTab] = useState<AdminTab>('beranda')
   const [txSearch, setTxSearch] = useState('')
   const [classFilter, setClassFilter] = useState<string>('Semua')
+  const [monthFilter, setMonthFilter] = useState<string>('Semua')
   const [dateFilter, setDateFilter] = useState<string>('')
   const [txPage, setTxPage] = useState(1)
   const [auditPage, setAuditPage] = useState(1)
@@ -64,6 +68,7 @@ export function AdminMobilePage() {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null)
+  const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
 
   useEffect(() => {
     document.title = 'Portal Tata Usaha — Mode Mobile'
@@ -71,11 +76,21 @@ export function AdminMobilePage() {
 
   const recentFeed = state.transactions.slice(0, 4)
 
+  const availableMonths = useMemo(() => {
+    const months = new Set<string>()
+    for (const tx of state.transactions) {
+      months.add(getTransactionDateKey(tx).slice(0, 7))
+    }
+    return Array.from(months).sort((a, b) => b.localeCompare(a))
+  }, [state.transactions])
+
   const filteredTransactions = useMemo(() => {
     const q = txSearch.trim().toLowerCase()
     return state.transactions.filter((tx) => {
+      const txDate = getTransactionDateKey(tx)
       if (classFilter !== 'Semua' && tx.className !== classFilter) return false
-      if (dateFilter && getTransactionDateKey(tx) !== dateFilter) return false
+      if (monthFilter !== 'Semua' && !txDate.startsWith(monthFilter)) return false
+      if (dateFilter && txDate !== dateFilter) return false
       if (
         q &&
         !tx.studentName.toLowerCase().includes(q) &&
@@ -86,7 +101,7 @@ export function AdminMobilePage() {
       }
       return true
     })
-  }, [state.transactions, classFilter, dateFilter, txSearch])
+  }, [state.transactions, classFilter, monthFilter, dateFilter, txSearch])
 
   const totalTxPages = Math.max(1, Math.ceil(filteredTransactions.length / DEFAULT_PAGE_SIZE))
   const safeTxPage = Math.min(txPage, totalTxPages)
@@ -325,7 +340,7 @@ export function AdminMobilePage() {
                 />
               </label>
 
-              {/* Filter per Kelas & Tanggal */}
+              {/* Filter per Kelas, Bulan & Tanggal */}
               <div className="grid grid-cols-2 gap-2">
                 <select
                   aria-label="Filter transaksi per kelas"
@@ -343,19 +358,43 @@ export function AdminMobilePage() {
                     </option>
                   ))}
                 </select>
-                <input
-                  type="date"
-                  aria-label="Filter tanggal menabung"
-                  value={dateFilter}
+                <select
+                  aria-label="Filter transaksi per bulan"
+                  value={monthFilter}
                   onChange={(e) => {
-                    setDateFilter(e.target.value)
+                    const nextMonth = e.target.value
+                    setMonthFilter(nextMonth)
+                    if (nextMonth !== 'Semua' && dateFilter && !dateFilter.startsWith(nextMonth)) {
+                      setDateFilter('')
+                    }
                     setTxPage(1)
                   }}
-                  className="h-9 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
-                />
+                  className="h-9 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+                >
+                  <option value="Semua">Semua Bulan</option>
+                  {availableMonths.map((ym) => (
+                    <option key={ym} value={ym}>
+                      {formatMonthKey(ym, { annotateOpening: true })}
+                    </option>
+                  ))}
+                </select>
               </div>
+              <input
+                type="date"
+                aria-label="Filter tanggal menabung"
+                value={dateFilter}
+                onChange={(e) => {
+                  const nextDate = e.target.value
+                  setDateFilter(nextDate)
+                  if (nextDate && monthFilter !== 'Semua' && !nextDate.startsWith(monthFilter)) {
+                    setMonthFilter(nextDate.slice(0, 7))
+                  }
+                  setTxPage(1)
+                }}
+                className="h-9 w-full rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
+              />
 
-              {(classFilter !== 'Semua' || dateFilter || txSearch) && (
+              {(classFilter !== 'Semua' || monthFilter !== 'Semua' || dateFilter || txSearch) && (
                 <div className="flex items-center justify-between text-[0.75rem] text-on-surface-muted">
                   <span className="truncate">
                     Ditemukan <strong className="font-semibold text-on-surface tabular-nums">{filteredTransactions.length}</strong> transaksi
@@ -365,6 +404,7 @@ export function AdminMobilePage() {
                     onClick={() => {
                       setTxSearch('')
                       setClassFilter('Semua')
+                      setMonthFilter('Semua')
                       setDateFilter('')
                       setTxPage(1)
                     }}
@@ -386,6 +426,7 @@ export function AdminMobilePage() {
                       onClick={() => {
                         setTxSearch('')
                         setClassFilter('Semua')
+                        setMonthFilter('Semua')
                         setDateFilter('')
                         setTxPage(1)
                       }}
@@ -402,10 +443,17 @@ export function AdminMobilePage() {
                         <div key={tx.id} className="flex flex-col gap-2 px-3.5 py-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-[0.8125rem] font-semibold text-on-surface">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const found = state.students.find((s) => s.id === tx.studentId)
+                                  if (found) setLedgerStudent(found)
+                                }}
+                                className="block max-w-full truncate text-start text-[0.8125rem] font-semibold text-on-surface hover:underline"
+                              >
                                 {tx.studentName}{' '}
                                 <span className="font-mono text-[0.75rem] font-normal text-muted">{tx.className}</span>
-                              </p>
+                              </button>
                               <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
                                 <span className={tx.isToday ? '' : 'font-semibold text-on-audit-subtle'}>
                                   {formatDateKeyShort(txDate)}
@@ -584,6 +632,16 @@ export function AdminMobilePage() {
                   <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
                 </Link>
                 <Link
+                  to="/setor-bank"
+                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Landmark className="h-4 w-4 text-muted" aria-hidden="true" />
+                    Setor ke Bank
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
+                </Link>
+                <Link
                   to="/siswa"
                   className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
                 >
@@ -698,6 +756,16 @@ export function AdminMobilePage() {
       />
 
       <ReceiptDialog transaction={receiptTx} onClose={() => setReceiptTx(null)} />
+
+      <StudentLedgerDialog
+        student={ledgerStudent}
+        compact
+        onClose={() => setLedgerStudent(null)}
+        onPrintReceipt={(tx) => {
+          setLedgerStudent(null)
+          setReceiptTx(tx)
+        }}
+      />
     </div>
   )
 }

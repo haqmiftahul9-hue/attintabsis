@@ -6,6 +6,7 @@ import {
   ReceiptText,
   Banknote,
   ClipboardCheck,
+  Landmark,
   History,
   FileSpreadsheet,
   GraduationCap,
@@ -16,11 +17,13 @@ import {
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { formatRupiah } from '@/lib/format'
+import type { Student } from '@/types/savings'
 
 interface CommandPaletteProps {
   open: boolean
   onClose: () => void
   onOpenNewTx: (type: 'Setor' | 'Tarik', studentId?: string) => void
+  onOpenStudentLedger?: (student: Student) => void
 }
 
 const NAV_COMMANDS = [
@@ -28,6 +31,7 @@ const NAV_COMMANDS = [
   { label: 'Transaksi Harian', path: '/transaksi', icon: ReceiptText, group: 'Halaman' },
   { label: 'Penarikan Dana', path: '/penarikan', icon: Banknote, group: 'Halaman' },
   { label: 'Rekonsiliasi Kas', path: '/rekonsiliasi', icon: ClipboardCheck, group: 'Halaman' },
+  { label: 'Setor ke Bank', path: '/setor-bank', icon: Landmark, group: 'Halaman' },
   { label: 'Log Aktivitas & Edit', path: '/log-audit', icon: History, group: 'Halaman' },
   { label: 'Rekap & Laporan', path: '/laporan', icon: FileSpreadsheet, group: 'Halaman' },
   { label: 'Data Siswa & Kelas', path: '/siswa', icon: GraduationCap, group: 'Halaman' },
@@ -36,7 +40,7 @@ const NAV_COMMANDS = [
   { label: 'Mode Mobile Admin TU', path: '/admin-mobile', icon: Smartphone, group: 'Mode Tampilan' },
 ]
 
-export function CommandPalette({ open, onClose, onOpenNewTx }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger }: CommandPaletteProps) {
   const { state } = useSavings()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -145,6 +149,18 @@ export function CommandPalette({ open, onClose, onOpenNewTx }: CommandPalettePro
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
+                      {onOpenStudentLedger && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose()
+                            onOpenStudentLedger(s)
+                          }}
+                          className="rounded-xs border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                        >
+                          Riwayat
+                        </button>
+                      )}
                       {s.active ? (
                         <>
                           <button

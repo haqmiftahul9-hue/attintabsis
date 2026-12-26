@@ -39,6 +39,7 @@ export function TrendChart() {
   const activePoint = activeIndex !== null ? dataset.data[activeIndex] : null
   const activeCenterX = activeIndex !== null ? startX + step * activeIndex + step / 2 : 0
   const tooltipLeftPct = Math.min(82, Math.max(18, (activeCenterX / chartWidth) * 100))
+  const yTicks = [0, 1, 2, 3].map((i) => Math.round((dataset.maxVal * i) / 3 * 10) / 10)
 
   const totalDep = dataset.data.reduce((sum, d) => sum + d.deposit, 0)
   const totalWd = dataset.data.reduce((sum, d) => sum + d.withdrawal, 0)
@@ -147,7 +148,7 @@ export function TrendChart() {
 
           {/* Horizontal Gridlines */}
           <g stroke="var(--color-outline)" strokeWidth="1">
-            {[0, 2, 4, 6].map((val) => {
+            {yTicks.map((val) => {
               const y = baseY - (val / dataset.maxVal) * maxH
               return (
                 <line
@@ -164,11 +165,12 @@ export function TrendChart() {
 
           {/* Y-Axis Labels */}
           <g fill="var(--color-muted)" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="12" textAnchor="end">
-            {[0, 2, 4, 6].map((val) => {
+            {yTicks.map((val) => {
               const y = baseY - (val / dataset.maxVal) * maxH
+              const label = val === 0 ? 'Rp 0' : `${Number.isInteger(val) ? val : val.toFixed(1).replace('.', ',')}jt`
               return (
                 <text key={val} x={startX - 14} y={y + 4} className="tabular-nums">
-                  {val === 0 ? 'Rp 0' : `${val}jt`}
+                  {label}
                 </text>
               )
             })}
