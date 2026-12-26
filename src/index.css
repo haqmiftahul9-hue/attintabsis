@@ -1,0 +1,396 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette — Neutral Zinc Swiss SaaS */
+  --color-primary: #09090b;
+  --color-primary-hover: #18181b;
+  --color-on-primary: #ffffff;
+  --color-secondary: #f4f4f5;
+  --color-on-secondary: #18181b;
+
+  --color-surface: #fafafa;
+  --color-on-surface: #09090b;
+  --color-surface-card: #ffffff;
+  --color-on-surface-card: #09090b;
+  --color-surface-muted: #f4f4f5;
+  --color-on-surface-muted: #52525b;
+
+  --color-outline: #e4e4e7;
+  --color-outline-strong: #d4d4d8;
+  /* Darkened slightly from #71717A to guarantee >= 4.7:1 on #FFFFFF, #FAFAFA, and #F4F4F5 */
+  --color-muted: #62626b;
+
+  /* Financial Semantic Colors */
+  --color-deposit: #059669;
+  --color-deposit-subtle: #ecfdf5;
+  --color-deposit-border: #a7f3d0;
+  --color-on-deposit-subtle: #065f46;
+
+  --color-withdrawal: #e11d48;
+  --color-withdrawal-subtle: #fff1f2;
+  --color-withdrawal-border: #fecdd3;
+  --color-on-withdrawal-subtle: #9f1239;
+
+  --color-audit: #d97706;
+  --color-audit-subtle: #fffbeb;
+  --color-audit-border: #fde68a;
+  --color-on-audit-subtle: #92400e;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radius Scale */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-full: 9999px;
+
+  /* Layout Dimensions */
+  --spacing-sidebar: 15rem;
+  --spacing-topbar: 3.5rem;
+
+  /* Subtle Overlay Elevation (no heavy SaaS shadows) */
+  --shadow-overlay: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -6px rgba(9, 9, 11, 0.12);
+  --shadow-popover: 0 1px 2px rgba(9, 9, 11, 0.05), 0 4px 12px -2px rgba(9, 9, 11, 0.08);
+
+  /* Motion */
+  --ease-state: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: var(--color-surface);
+  --bg-card: var(--color-surface-card);
+  --border-hairline: var(--color-outline);
+  --focus-ring: #09090b;
+  --topbar-offset: 3.5rem;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--color-on-surface);
+    scroll-padding-block-start: var(--topbar-offset);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--color-on-surface);
+    line-height: 1.45;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  /* Ensure consistent keyboard focus across interactive elements */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  select,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  /* Native select dark-mode-safe colors on Windows */
+  select {
+    background-color: var(--color-surface-card);
+    color: var(--color-on-surface);
+  }
+
+  /* Tactile tabular numbers helper */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Keyboard skip link */
+  .skip-link {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 100;
+    transform: translateY(-180%);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(9, 9, 11, 0.42);
+}
+
+/* Bottom sheet variant anchors to viewport bottom */
+dialog.dialog-sheet:modal {
+  margin: auto auto 0 auto;
+  width: 100%;
+  max-width: 28rem;
+}
+
+/* Drawer variant anchors to viewport inline-start */
+dialog.dialog-drawer:modal {
+  margin: 0 auto 0 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(17.5rem, 84vw);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open].dialog-modal > .dialog-panel {
+    animation: modal-enter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  dialog[open].dialog-sheet > .dialog-panel {
+    animation: sheet-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  dialog[open].dialog-drawer > .dialog-panel {
+    animation: drawer-enter 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  dialog[open]::backdrop {
+    animation: backdrop-fade 160ms ease-out both;
+  }
+
+  .view-enter {
+    animation: view-fade-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] > .dialog-panel,
+  dialog[open]::backdrop,
+  .view-enter {
+    animation: opacity-only-in 120ms ease-out both;
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes opacity-only-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tactile press scale (excluded when disabled) */
+.press-scale {
+  transition: transform 140ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+
+.press-scale:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Responsive Data Table via @container query */
+.table-scroll-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  overscroll-behavior-x: contain;
+}
+
+.responsive-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.responsive-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@container (width < 40rem) {
+  .responsive-table--stackable,
+  .responsive-table--stackable tbody,
+  .responsive-table--stackable tr,
+  .responsive-table--stackable td,
+  .responsive-table--stackable th {
+    display: block;
+  }
+
+  .responsive-table--stackable thead {
+    display: none;
+  }
+
+  .responsive-table--stackable tbody tr {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-outline);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.75rem;
+    align-items: center;
+  }
+
+  .responsive-table--stackable tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .responsive-table--stackable tbody td {
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: start !important;
+  }
+
+  .responsive-table--stackable tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--color-muted);
+    font-weight: 500;
+    font-size: 0.75rem;
+  }
+
+  .responsive-table--stackable tbody td[data-stack-hide-label="true"]::before {
+    content: none;
+  }
+
+  .responsive-table--stackable tbody td[data-stack-span="full"] {
+    grid-column: 1 / -1;
+  }
+
+  .responsive-table--stackable tbody td[data-stack-align="end"] {
+    justify-self: end;
+    text-align: end !important;
+  }
+}
+
+/* Underlines matching font metrics */
+.link-underline {
+  text-underline-position: from-font;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 2px;
+}
+
+/* Visually hidden helper for screen-reader-only content */
+.sr-only-clean {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Clean print stylesheet for receipts & reports */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    box-shadow: none !important;
+    border-color: #d4d4d8 !important;
+  }
+}

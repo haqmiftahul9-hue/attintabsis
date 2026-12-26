@@ -1,0 +1,1035 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  Bell,
+  Search,
+  CheckCircle2,
+  Home,
+  PlusCircle,
+  History,
+  BarChart3,
+  PencilLine,
+  Calendar,
+  Download,
+  X,
+  Trash2,
+  Users,
+  Plus,
+} from 'lucide-react'
+import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
+import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
+import { StudentFormDialog } from '@/components/ui/StudentFormDialog'
+import { DeleteStudentDialog } from '@/components/ui/DeleteStudentDialog'
+import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
+import { NativeDialog } from '@/components/ui/NativeDialog'
+import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
+import { useSavings } from '@/context/SavingsContext'
+import { useToast } from '@/context/ToastContext'
+import {
+  DEMO_TODAY,
+  exportToCsv,
+  formatDateKeyShort,
+  formatDateKeyWithDay,
+  formatRupiah,
+  formatRupiahInput,
+  formatTimeWib,
+  getTransactionDateKey,
+  parseRupiahInput,
+} from '@/lib/format'
+import type { Student, Transaction } from '@/types/savings'
+
+type WaliTab = 'beranda' | 'input' | 'riwayat' | 'siswa' | 'rekap'
+
+// Pre-populated draft amounts matching Wali Kelas 4A screen (3 students = Rp 85.000)
+const INITIAL_4A_DRAFTS: Record<string, string> = {
+  's-4a-01': '20.000',
+  's-4a-02': '50.000',
+  's-4a-04': '15.000',
+}
+
+export function WaliKelasMobilePage() {
+  const { state, recordBulkDeposits, setActiveTeacherClass } = useSavings()
+  const { notify } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const activeClass =
+    state.classes.find((c) => c.id === state.activeTeacherClassId) ??
+    state.classes.find((c) => c.id === '4A') ??
+    state.classes[0]
+
+  const [tab, setTab] = useState<WaliTab>('beranda')
+  const [search, setSearch] = useState('')
+  const [inputPage, setInputPage] = useState(1)
+  const [selectedDate, setSelectedDate] = useState<string>(DEMO_TODAY)
+  const [historyDateFilter, setHistoryDateFilter] = useState<string>('')
+  const [historySearch, setHistorySearch] = useState<string>('')
+  const [historyPage, setHistoryPage] = useState(1)
+  const [studentSearch, setStudentSearch] = useState('')
+  const [studentPage, setStudentPage] = useState(1)
+  const [summaryPage, setSummaryPage] = useState(1)
+
+  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+    activeClass.id === '4A' ? INITIAL_4A_DRAFTS : {},
+  )
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null)
+  const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
+  const [studentForm, setStudentForm] = useState<{
+    open: boolean
+    mode: 'create' | 'edit'
+    student: Student | null
+  }>({ open: false, mode: 'create', student: null })
+  const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [classPickerOpen, setClassPickerOpen] = useState(false)
+
+  useEffect(() => {
+    document.title = `${activeClass.teacherShortName} — Wali Kelas ${activeClass.name}`
+  }, [activeClass.teacherShortName, activeClass.name])
+
+  // Deep-link support: /wali-kelas?edit=tx-1 opens the exact Edit Transaksi Bottom Sheet
+  useEffect(() => {
+    const editId = searchParams.get('edit')
+    if (editId) {
+      const found = state.transactions.find((t) => t.id === editId)
+      if (found) setEditingTx(found)
+    }
+  }, [searchParams, state.transactions])
+
+  const classStudents = useMemo(
+    () => state.students.filter((s) => s.active && s.classId === activeClass.id),
+    [state.students, activeClass.id],
+  )
+
+  const filteredStudents = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return classStudents
+    return classStudents.filter((s) => s.name.toLowerCase().includes(q) || s.nis.includes(q))
+  }, [classStudents, search])
+
+  const totalInputPages = Math.max(1, Math.ceil(filteredStudents.length / DEFAULT_PAGE_SIZE))
+  const safeInputPage = Math.min(inputPage, totalInputPages)
+  const visibleStudents = filteredStudents.slice(
+    (safeInputPage - 1) * DEFAULT_PAGE_SIZE,
+    safeInputPage * DEFAULT_PAGE_SIZE,
+  )
+
+  const managedStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase()
+    if (!q) return classStudents
+    return classStudents.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.nis.includes(q) ||
+        s.parentName.toLowerCase().includes(q),
+    )
+  }, [classStudents, studentSearch])
+
+  const totalStudentPages = Math.max(1, Math.ceil(managedStudents.length / DEFAULT_PAGE_SIZE))
+  const safeStudentPage = Math.min(studentPage, totalStudentPages)
+  const pagedManagedStudents = managedStudents.slice(
+    (safeStudentPage - 1) * DEFAULT_PAGE_SIZE,
+    safeStudentPage * DEFAULT_PAGE_SIZE,
+  )
+
+  const classBalance = useMemo(
+    () => classStudents.reduce((sum, s) => sum + s.balance, 0),
+    [classStudents],
+  )
+
+  const classTransactions = useMemo(
+    () => state.transactions.filter((t) => t.classId === activeClass.id),
+    [state.transactions, activeClass.id],
+  )
+
+  const filteredHistoryTransactions = useMemo(() => {
+    const q = historySearch.trim().toLowerCase()
+    return classTransactions.filter((t) => {
+      if (historyDateFilter && getTransactionDateKey(t) !== historyDateFilter) return false
+      if (
+        q &&
+        !t.studentName.toLowerCase().includes(q) &&
+        !t.studentNis.toLowerCase().includes(q) &&
+        !t.receiptNo.toLowerCase().includes(q)
+      ) {
+        return false
+      }
+      return true
+    })
+  }, [classTransactions, historyDateFilter, historySearch])
+
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredHistoryTransactions.length / DEFAULT_PAGE_SIZE))
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages)
+  const pagedHistoryTransactions = filteredHistoryTransactions.slice(
+    (safeHistoryPage - 1) * DEFAULT_PAGE_SIZE,
+    safeHistoryPage * DEFAULT_PAGE_SIZE,
+  )
+
+  const dailySummary = useMemo(() => {
+    const map = new Map<string, { dateKey: string; totalSetor: number; totalTarik: number; count: number }>()
+    for (const tx of classTransactions) {
+      const dateKey = getTransactionDateKey(tx)
+      const current = map.get(dateKey) ?? { dateKey, totalSetor: 0, totalTarik: 0, count: 0 }
+      if (tx.type === 'Setor') current.totalSetor += tx.amount
+      else current.totalTarik += tx.amount
+      current.count += 1
+      map.set(dateKey, current)
+    }
+    return Array.from(map.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+  }, [classTransactions])
+
+  const totalSummaryPages = Math.max(1, Math.ceil(dailySummary.length / DEFAULT_PAGE_SIZE))
+  const safeSummaryPage = Math.min(summaryPage, totalSummaryPages)
+  const pagedDailySummary = dailySummary.slice(
+    (safeSummaryPage - 1) * DEFAULT_PAGE_SIZE,
+    safeSummaryPage * DEFAULT_PAGE_SIZE,
+  )
+
+  const selectedDateTotal = useMemo(
+    () =>
+      classTransactions
+        .filter((t) => getTransactionDateKey(t) === selectedDate && t.type === 'Setor')
+        .reduce((sum, t) => sum + t.amount, 0),
+    [classTransactions, selectedDate],
+  )
+
+  const savedTodayCount = useMemo(
+    () => classStudents.filter((s) => s.savedToday).length,
+    [classStudents],
+  )
+
+  const activeStudentIds = useMemo(() => new Set(classStudents.map((s) => s.id)), [classStudents])
+
+  const draftEntries = useMemo(() => {
+    return Object.entries(drafts)
+      .filter(([studentId]) => activeStudentIds.has(studentId))
+      .map(([studentId, raw]) => ({ studentId, amount: parseRupiahInput(raw) }))
+      .filter((entry) => entry.amount > 0)
+  }, [drafts, activeStudentIds])
+
+  const draftTotal = useMemo(
+    () => draftEntries.reduce((sum, e) => sum + e.amount, 0),
+    [draftEntries],
+  )
+
+  const classAudits = useMemo(
+    () => state.auditLogs.filter((a) => a.className === activeClass.name),
+    [state.auditLogs, activeClass.name],
+  )
+
+  const handleSaveBulk = () => {
+    if (draftEntries.length === 0) {
+      notify({
+        message: 'Belum ada nominal setoran',
+        description: 'Isi minimal satu kolom nominal siswa di atas Rp 0.',
+        tone: 'info',
+      })
+      return
+    }
+
+    const res = recordBulkDeposits(activeClass.id, draftEntries, activeClass.teacherShortName, selectedDate)
+    if (!res.ok) {
+      notify({ message: res.error, tone: 'error' })
+      return
+    }
+
+    setDrafts({})
+    notify({
+      message: `Setoran ${res.count} siswa tersimpan`,
+      description: `Tanggal ${formatDateKeyShort(res.dateKey)} — Kelas ${activeClass.name}: ${formatRupiah(res.total, { signed: true })}`,
+      tone: 'success',
+    })
+  }
+
+  const handleCloseEdit = () => {
+    setEditingTx(null)
+    if (searchParams.has('edit')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('edit')
+      setSearchParams(next, { replace: true })
+    }
+  }
+
+  const handleExportClass = () => {
+    exportToCsv(
+      `rekap-kelas-${activeClass.name}-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['NIS', 'Nama Siswa', 'Menabung Hari Ini', 'Total Saldo (Rp)'],
+      classStudents.map((s) => [s.nis, s.name, s.savedToday ? 'Ya' : 'Belum', s.balance]),
+    )
+    notify({ message: `Rekap Kelas ${activeClass.name} diekspor (CSV)`, tone: 'success' })
+  }
+
+  const handleSwitchClass = (classId: string) => {
+    setActiveTeacherClass(classId)
+    setDrafts(classId === '4A' ? INITIAL_4A_DRAFTS : {})
+    setSearch('')
+    setHistorySearch('')
+    setHistoryDateFilter('')
+    setStudentSearch('')
+    setInputPage(1)
+    setHistoryPage(1)
+    setStudentPage(1)
+    setSummaryPage(1)
+    setClassPickerOpen(false)
+  }
+
+  const showQuickList = tab === 'beranda' || tab === 'input'
+
+  return (
+    <div className="min-h-dvh w-full bg-surface-muted sm:py-6">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-surface sm:min-h-[52rem] sm:overflow-hidden sm:rounded-lg sm:border sm:border-outline">
+        {/* TOP HEADER */}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-outline bg-surface-card px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="truncate text-[0.875rem] font-semibold text-on-surface">
+              Halo, {activeClass.teacherShortName}
+            </h1>
+            <button
+              type="button"
+              onClick={() => setClassPickerOpen(true)}
+              aria-label={`Ganti kelas, saat ini Wali Kelas ${activeClass.name}`}
+              className="shrink-0 rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:border-outline-strong hover:text-on-surface"
+            >
+              Kelas {activeClass.name}
+            </button>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="hidden rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums min-[380px]:inline">
+              {formatDateKeyShort(selectedDate)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(true)}
+              aria-label={`Notifikasi, ${classAudits.length} log aktivitas`}
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted transition-colors hover:bg-surface-muted hover:text-on-surface"
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {classAudits.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-audit" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* MAIN CONTENT */}
+        <main key={tab} className="view-enter flex flex-1 flex-col gap-4 px-4 py-3.5">
+          {tab === 'beranda' && (
+            <section
+              aria-label={`Ringkasan Saldo Kelas ${activeClass.name}`}
+              className="flex flex-col gap-3 rounded-md border border-outline bg-surface-card p-4"
+            >
+              <div className="flex flex-col gap-1">
+                <span className="text-[0.75rem] font-medium text-on-surface-muted">
+                  Total Saldo Kelas {activeClass.name}
+                </span>
+                <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
+                  {formatRupiah(classBalance)}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 divide-x divide-outline border-t border-outline pt-2.5">
+                <div className="flex flex-col gap-0.5 pr-3">
+                  <span className="text-[0.75rem] text-on-surface-muted">
+                    {selectedDate === DEMO_TODAY ? 'Setoran Hari Ini' : `Setoran ${formatDateKeyShort(selectedDate)}`}
+                  </span>
+                  <span className="text-[0.875rem] font-semibold text-on-deposit-subtle tabular-nums">
+                    {formatRupiah(selectedDateTotal, { signed: true })}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 pl-3">
+                  <span className="text-[0.75rem] text-on-surface-muted">Siswa Menabung</span>
+                  <span className="text-[0.875rem] font-semibold text-on-surface tabular-nums">
+                    {savedTodayCount} / {classStudents.length}
+                  </span>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {showQuickList && (
+            <section aria-label="Input Setoran Tabungan" className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[0.875rem] font-semibold text-on-surface">
+                  {selectedDate === DEMO_TODAY ? 'Input Cepat Hari Ini' : 'Input Setoran per Tanggal'}
+                </h2>
+                <span className="text-[0.75rem] text-muted tabular-nums">{classStudents.length} Siswa</span>
+              </div>
+
+              {/* Saving Date Picker */}
+              <div className="flex flex-col gap-1.5 rounded-md border border-outline bg-surface-card p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="wali-saving-date"
+                    className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-on-surface"
+                  >
+                    <Calendar className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                    Tanggal Menabung
+                  </label>
+                  {selectedDate !== DEMO_TODAY && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(DEMO_TODAY)}
+                      className="text-[0.75rem] font-medium text-on-surface underline"
+                    >
+                      Ke hari ini
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="wali-saving-date"
+                  type="date"
+                  value={selectedDate}
+                  max={DEMO_TODAY}
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedDate(e.target.value)
+                  }}
+                  className="h-9 w-full rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                />
+                <p
+                  className={`text-[0.75rem] ${
+                    selectedDate === DEMO_TODAY ? 'text-muted' : 'font-medium text-on-audit-subtle'
+                  }`}
+                >
+                  {selectedDate === DEMO_TODAY
+                    ? `Tercatat untuk hari ini (${formatDateKeyWithDay(selectedDate)})`
+                    : `Input susulan / tanggal lain: ${formatDateKeyWithDay(selectedDate)}`}
+                </p>
+              </div>
+
+              <label className="flex w-full items-center rounded-sm border border-outline bg-surface-card px-3 py-2 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+                <Search className="mr-2 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setInputPage(1)
+                  }}
+                  placeholder="Cari nama siswa atau NIS…"
+                  aria-label="Cari nama siswa atau NIS"
+                  className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.8125rem]"
+                />
+              </label>
+
+              <div className="flex items-center justify-between gap-2 text-[0.75rem]">
+                <span className="text-on-surface-muted">
+                  Total draf:{' '}
+                  <strong className="font-semibold text-on-deposit-subtle tabular-nums">
+                    {formatRupiah(draftTotal)}
+                  </strong>
+                  {draftEntries.length > 0 && (
+                    <span className="text-muted"> ({draftEntries.length} siswa)</span>
+                  )}
+                </span>
+                {draftEntries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDrafts({})}
+                    className="font-medium text-on-surface-muted underline hover:text-on-surface"
+                  >
+                    Kosongkan
+                  </button>
+                )}
+              </div>
+
+              {/* Inset Grouped List (Paginated 10/page) */}
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                {visibleStudents.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
+                    Siswa tidak ditemukan.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-outline">
+                    {visibleStudents.map((student) => {
+                      const value = drafts[student.id] ?? ''
+                      const numeric = parseRupiahInput(value)
+                      const hasValue = numeric > 0
+                      return (
+                        <div
+                          key={student.id}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                        >
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <div className="flex flex-wrap items-baseline gap-1.5">
+                              <span className="truncate text-[0.8125rem] font-medium text-on-surface">
+                                {student.name}
+                              </span>
+                              <span className="font-mono text-[0.75rem] text-muted tabular-nums">
+                                {student.nis}
+                              </span>
+                            </div>
+                            <span className="text-[0.75rem] text-muted tabular-nums">
+                              Saldo: {formatRupiah(student.balance)}
+                            </span>
+                          </div>
+
+                          <label
+                            className={`flex w-[7.25rem] shrink-0 items-center rounded-sm border px-2.5 py-1.5 transition-colors focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary ${
+                              hasValue ? 'border-deposit-border bg-deposit-subtle/40' : 'border-outline bg-surface'
+                            }`}
+                          >
+                            <span className="mr-1 text-[0.75rem] text-muted">Rp</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="0"
+                              value={value}
+                              aria-label={`Nominal setoran ${student.name}`}
+                              onChange={(e) => {
+                                const formatted = formatRupiahInput(e.target.value)
+                                setDrafts((prev) => ({
+                                  ...prev,
+                                  [student.id]: formatted,
+                                }))
+                              }}
+                              className={`w-full border-0 bg-transparent p-0 text-right text-base tabular-nums placeholder:text-muted focus:outline-none sm:text-[0.8125rem] ${
+                                hasValue ? 'font-semibold text-on-deposit-subtle' : 'text-muted'
+                              }`}
+                            />
+                          </label>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <Pagination
+                  currentPage={safeInputPage}
+                  totalItems={filteredStudents.length}
+                  pageSize={DEFAULT_PAGE_SIZE}
+                  onPageChange={setInputPage}
+                  itemLabel="siswa"
+                  compact
+                />
+              </div>
+            </section>
+          )}
+
+          {tab === 'riwayat' && (
+            <section aria-label="Riwayat transaksi kelas" className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[0.875rem] font-semibold text-on-surface">
+                  Riwayat Kelas {activeClass.name}
+                </h2>
+                <span className="text-[0.75rem] text-muted tabular-nums">
+                  {filteredHistoryTransactions.length} transaksi
+                </span>
+              </div>
+
+              <label className="flex items-center rounded-sm border border-outline bg-surface-card px-2.5 py-2 focus-within:border-primary">
+                <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={historySearch}
+                  onChange={(e) => {
+                    setHistorySearch(e.target.value)
+                    setHistoryPage(1)
+                  }}
+                  placeholder="Cari nama siswa, NIS, atau struk…"
+                  aria-label="Cari riwayat transaksi"
+                  className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+                />
+              </label>
+
+              {/* Date Filter on History */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="Filter riwayat berdasarkan tanggal menabung"
+                  value={historyDateFilter}
+                  onChange={(e) => {
+                    setHistoryDateFilter(e.target.value)
+                    setHistoryPage(1)
+                  }}
+                  className="h-9 flex-1 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                />
+                {(historyDateFilter || historySearch) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistoryDateFilter('')
+                      setHistorySearch('')
+                      setHistoryPage(1)
+                    }}
+                    className="h-9 rounded-sm border border-outline bg-surface-card px-3 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[0.75rem] text-on-surface-muted">
+                Ketuk <strong>Edit</strong> atau <strong>Hapus</strong> untuk koreksi. Setiap perubahan tercatat di Log Aktivitas TU.
+              </p>
+
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                {pagedHistoryTransactions.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
+                    {historyDateFilter || historySearch
+                      ? 'Tidak ada transaksi yang sesuai filter.'
+                      : 'Belum ada transaksi pada kelas ini.'}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-outline">
+                    {pagedHistoryTransactions.map((tx) => {
+                      const txDate = getTransactionDateKey(tx)
+                      return (
+                        <div key={tx.id} className="flex flex-col gap-2 px-3.5 py-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-[0.8125rem] font-semibold text-on-surface">
+                                {tx.studentName}
+                              </p>
+                              <p className="text-[0.75rem] text-muted tabular-nums">
+                                <span className={tx.isToday ? 'text-on-surface-muted' : 'font-semibold text-on-audit-subtle'}>
+                                  {formatDateKeyShort(txDate)}
+                                </span>
+                                {' | '}
+                                {formatTimeWib(tx.createdAt)} | NIS <span className="font-mono">{tx.studentNis}</span>
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[0.8125rem] font-bold tabular-nums ${
+                                tx.type === 'Setor' ? 'text-on-deposit-subtle' : 'text-on-withdrawal-subtle'
+                              }`}
+                            >
+                              {formatRupiah(tx.type === 'Setor' ? tx.amount : -tx.amount, { signed: true })}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <TransactionTypeBadge type={tx.type} edited={tx.edited} />
+                              <CashStatusBadge status={tx.status} />
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setEditingTx(tx)}
+                                className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                              >
+                                <PencilLine className="h-3 w-3" aria-hidden="true" />
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingTx(tx)}
+                                aria-label={`Hapus transaksi ${tx.studentName}`}
+                                className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle"
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                Hapus
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <Pagination
+                  currentPage={safeHistoryPage}
+                  totalItems={filteredHistoryTransactions.length}
+                  pageSize={DEFAULT_PAGE_SIZE}
+                  onPageChange={setHistoryPage}
+                  itemLabel="transaksi"
+                  compact
+                />
+              </div>
+            </section>
+          )}
+
+          {tab === 'siswa' && (
+            <section aria-label={`Data Siswa Kelas ${activeClass.name}`} className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[0.875rem] font-semibold text-on-surface">
+                    Siswa Kelas {activeClass.name}
+                  </h2>
+                  <p className="text-[0.75rem] text-muted tabular-nums">
+                    {classStudents.length} siswa aktif
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStudentForm({ open: true, mode: 'create', student: null })}
+                  className="press-scale inline-flex h-8 items-center gap-1 rounded-sm bg-primary px-2.5 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Tambah Siswa
+                </button>
+              </div>
+
+              <label className="flex items-center rounded-sm border border-outline bg-surface-card px-3 py-2 focus-within:border-primary">
+                <Search className="mr-2 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={studentSearch}
+                  onChange={(e) => {
+                    setStudentSearch(e.target.value)
+                    setStudentPage(1)
+                  }}
+                  placeholder="Cari nama, NIS, atau orang tua…"
+                  aria-label="Cari siswa kelas"
+                  className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.8125rem]"
+                />
+              </label>
+
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                {pagedManagedStudents.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
+                    Tidak ada siswa yang sesuai pencarian.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-outline">
+                    {pagedManagedStudents.map((student) => (
+                      <div key={student.id} className="flex flex-col gap-2 px-3.5 py-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-[0.8125rem] font-semibold text-on-surface">
+                              {student.name}
+                            </p>
+                            <p className="text-[0.75rem] text-muted tabular-nums">
+                              NIS <span className="font-mono">{student.nis}</span> | {student.parentName}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-[0.8125rem] font-bold text-on-surface tabular-nums">
+                            {formatRupiah(student.balance)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearch(student.nis)
+                              setInputPage(1)
+                              setTab('input')
+                            }}
+                            className="rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
+                          >
+                            + Setor
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStudentForm({ open: true, mode: 'edit', student })}
+                            aria-label={`Edit siswa ${student.name}`}
+                            className="inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+                          >
+                            <PencilLine className="h-3 w-3" aria-hidden="true" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingStudent(student)}
+                            aria-label={`Hapus siswa ${student.name}`}
+                            className="inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Pagination
+                  currentPage={safeStudentPage}
+                  totalItems={managedStudents.length}
+                  pageSize={DEFAULT_PAGE_SIZE}
+                  onPageChange={setStudentPage}
+                  itemLabel="siswa"
+                  compact
+                />
+              </div>
+            </section>
+          )}
+
+          {tab === 'rekap' && (
+            <section aria-label="Rekap tabungan kelas" className="flex flex-col gap-3">
+              <div className="rounded-md border border-outline bg-surface-card p-4">
+                <p className="text-[0.75rem] text-on-surface-muted">Partisipasi Menabung Hari Ini</p>
+                <p className="mt-1 text-[1.25rem] font-bold text-on-surface tabular-nums">
+                  {Math.round((savedTodayCount / Math.max(1, classStudents.length)) * 100)}% siswa
+                </p>
+                <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className="h-full rounded-full bg-deposit"
+                    style={{
+                      width: `${Math.min(100, Math.round((savedTodayCount / Math.max(1, classStudents.length)) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <p className="mt-2 text-[0.75rem] text-muted tabular-nums">
+                  {savedTodayCount} dari {classStudents.length} siswa sudah setor hari ini.
+                </p>
+              </div>
+
+              {/* Rekap per Tanggal Menabung */}
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                <header className="border-b border-outline px-3.5 py-2.5">
+                  <h2 className="text-[0.8125rem] font-semibold text-on-surface">Ringkasan per Tanggal</h2>
+                </header>
+                {pagedDailySummary.length === 0 ? (
+                  <p className="px-3.5 py-4 text-center text-[0.75rem] text-muted">
+                    Belum ada catatan setoran.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-outline">
+                    {pagedDailySummary.map((d) => (
+                      <button
+                        key={d.dateKey}
+                        type="button"
+                        onClick={() => {
+                          setHistoryDateFilter(d.dateKey)
+                          setHistoryPage(1)
+                          setTab('riwayat')
+                        }}
+                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-surface"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[0.8125rem] font-medium text-on-surface">
+                            {formatDateKeyWithDay(d.dateKey)}
+                          </p>
+                          <p className="text-[0.75rem] text-muted tabular-nums">
+                            {d.count} transaksi
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                          {d.totalSetor > 0 && (
+                            <p className="text-[0.8125rem] font-semibold text-on-deposit-subtle">
+                              {formatRupiah(d.totalSetor, { signed: true })}
+                            </p>
+                          )}
+                          {d.totalTarik > 0 && (
+                            <p className="text-[0.75rem] font-medium text-on-withdrawal-subtle">
+                              {formatRupiah(-d.totalTarik, { signed: true })}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <Pagination
+                  currentPage={safeSummaryPage}
+                  totalItems={dailySummary.length}
+                  pageSize={DEFAULT_PAGE_SIZE}
+                  onPageChange={setSummaryPage}
+                  itemLabel="tanggal"
+                  compact
+                />
+              </div>
+
+              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+                <header className="flex items-center justify-between border-b border-outline px-3.5 py-2.5">
+                  <h2 className="text-[0.8125rem] font-semibold text-on-surface">Saldo Tertinggi</h2>
+                  <button
+                    type="button"
+                    onClick={handleExportClass}
+                    className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface-muted hover:text-on-surface"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    CSV
+                  </button>
+                </header>
+                <div className="divide-y divide-outline">
+                  {[...classStudents]
+                    .sort((a, b) => b.balance - a.balance)
+                    .slice(0, 5)
+                    .map((s) => (
+                      <div key={s.id} className="flex items-center justify-between px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-[0.8125rem] font-medium text-on-surface">{s.name}</p>
+                          <p className="font-mono text-[0.75rem] text-muted">{s.nis}</p>
+                        </div>
+                        <span className="shrink-0 text-[0.8125rem] font-semibold text-on-surface tabular-nums">
+                          {formatRupiah(s.balance)}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </main>
+
+        {/* STICKY CTA + BOTTOM NAVIGATION BAR */}
+        <div className="sticky bottom-0 z-20 flex flex-col">
+          {showQuickList && (
+            <div className="border-t border-outline/60 bg-surface px-4 pt-2 pb-2.5">
+              <button
+                type="button"
+                onClick={handleSaveBulk}
+                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span className="tabular-nums">
+                  Simpan Setoran {formatDateKeyShort(selectedDate)} ({draftEntries.length} Siswa)
+                </span>
+              </button>
+            </div>
+          )}
+
+          <nav
+            aria-label="Navigasi Utama Wali Kelas"
+            className="grid grid-cols-5 border-t border-outline bg-surface-card px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
+            {(
+              [
+                { id: 'beranda', label: 'Beranda', icon: Home },
+                { id: 'input', label: 'Input', icon: PlusCircle },
+                { id: 'riwayat', label: 'Riwayat', icon: History },
+                { id: 'siswa', label: 'Siswa', icon: Users },
+                { id: 'rekap', label: 'Rekap', icon: BarChart3 },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setTab(item.id)}
+                  className={`flex min-h-[2.75rem] flex-col items-center justify-center gap-0.5 rounded-sm transition-colors ${
+                    active ? 'font-semibold text-on-surface' : 'font-medium text-muted hover:text-on-surface'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
+                  <span className="text-[0.6875rem] leading-[1.2]">{item.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+        </div>
+      </div>
+
+      {/* Edit Transaksi Bottom Sheet */}
+      <EditTransactionSheet
+        transaction={editingTx}
+        variant="sheet"
+        actorName={activeClass.teacherShortName}
+        actorRole="Wali Kelas"
+        onClose={handleCloseEdit}
+      />
+
+      {/* Delete Transaksi Dialog */}
+      <DeleteTransactionDialog
+        transaction={deletingTx}
+        actorName={activeClass.teacherShortName}
+        actorRole="Wali Kelas"
+        onClose={() => setDeletingTx(null)}
+      />
+
+      {/* Add / Edit Student Dialog (locked to Wali Kelas's class) */}
+      <StudentFormDialog
+        open={studentForm.open}
+        mode={studentForm.mode}
+        student={studentForm.student}
+        defaultClassId={activeClass.id}
+        lockClass
+        actorName={activeClass.teacherShortName}
+        actorRole="Wali Kelas"
+        onClose={() => setStudentForm((prev) => ({ ...prev, open: false }))}
+      />
+
+      {/* Delete / Archive Student Dialog */}
+      <DeleteStudentDialog
+        student={deletingStudent}
+        onClose={() => setDeletingStudent(null)}
+      />
+
+      {/* Notifications Dialog */}
+      <NativeDialog open={notifOpen} onClose={() => setNotifOpen(false)} labelledBy="wali-notif-title">
+        <div className="rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)]">
+          <header className="mb-3 flex items-center justify-between">
+            <h1 id="wali-notif-title" className="text-[0.9375rem] font-semibold">
+              Aktivitas &amp; Notifikasi Kelas {activeClass.name}
+            </h1>
+            <button
+              type="button"
+              onClick={() => setNotifOpen(false)}
+              aria-label="Tutup notifikasi"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline text-on-surface-muted hover:bg-surface-muted"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </header>
+          {classAudits.length === 0 ? (
+            <p className="py-4 text-center text-[0.8125rem] text-muted">
+              Belum ada notifikasi koreksi untuk kelas ini.
+            </p>
+          ) : (
+            <div className="max-h-80 divide-y divide-outline overflow-y-auto">
+              {classAudits.map((log) => (
+                <div key={log.id} className="py-2.5 text-[0.75rem]">
+                  <p className="font-semibold text-on-surface">{log.studentName}</p>
+                  <p className="tabular-nums text-on-surface-muted">
+                    {log.action === 'delete' ? (
+                      <>
+                        <span className="mr-1 rounded-xs bg-withdrawal-subtle px-1 py-0.5 text-on-withdrawal-subtle">
+                          Dihapus
+                        </span>
+                        <span className="line-through">{formatRupiah(log.previousAmount)}</span>
+                      </>
+                    ) : (
+                      <>
+                        {formatRupiah(log.previousAmount)} → {formatRupiah(log.newAmount)}
+                      </>
+                    )}
+                  </p>
+                  <p className="text-muted">Alasan: {log.reason}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </NativeDialog>
+
+      {/* Class Switcher Dialog */}
+      <NativeDialog open={classPickerOpen} onClose={() => setClassPickerOpen(false)} labelledBy="wali-class-title">
+        <div className="rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)]">
+          <header className="mb-3 flex items-center justify-between">
+            <h1 id="wali-class-title" className="text-[0.9375rem] font-semibold">
+              Pilih Kelas Wali
+            </h1>
+            <button
+              type="button"
+              onClick={() => setClassPickerOpen(false)}
+              aria-label="Tutup pemilih kelas"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline text-on-surface-muted hover:bg-surface-muted"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </header>
+          <div className="grid grid-cols-3 gap-2">
+            {state.classes.map((c) => {
+              const selected = c.id === activeClass.id
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => handleSwitchClass(c.id)}
+                  className={`rounded-sm border px-2 py-2.5 text-center transition-colors ${
+                    selected
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline bg-surface-card text-on-surface hover:bg-surface-muted'
+                  }`}
+                >
+                  <p className="font-mono text-[0.8125rem] font-semibold">{c.name}</p>
+                  <p className={`mt-0.5 truncate text-[0.6875rem] ${selected ? 'text-outline' : 'text-muted'}`}>
+                    {c.teacherShortName}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </NativeDialog>
+    </div>
+  )
+}

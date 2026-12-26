@@ -1,0 +1,236 @@
+import { useMemo, useState } from 'react'
+import { CheckCircle2, Check } from 'lucide-react'
+import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
+import { useSavings } from '@/context/SavingsContext'
+import { useToast } from '@/context/ToastContext'
+import { formatDateKeyShort, formatRupiah, formatTimeWib, getTransactionDateKey } from '@/lib/format'
+import type { Transaction } from '@/types/savings'
+
+export function ReconciliationPage() {
+  const {
+    state,
+    pendingCashAmount,
+    pendingTransactions,
+    verifyTransaction,
+    verifyClassPending,
+    verifyAllPending,
+  } = useSavings()
+  const { notify } = useToast()
+  const [page, setPage] = useState(1)
+
+  const totalPendingClasses = useMemo(() => {
+    const ids = new Set(pendingTransactions.map((t) => t.classId))
+    return ids.size
+  }, [pendingTransactions])
+
+  const classTotalsMap = useMemo(() => {
+    const map = new Map<string, { count: number; total: number }>()
+    for (const tx of pendingTransactions) {
+      const curr = map.get(tx.classId) ?? { count: 0, total: 0 }
+      curr.count += 1
+      curr.total += tx.amount
+      map.set(tx.classId, curr)
+    }
+    return map
+  }, [pendingTransactions])
+
+  const totalPages = Math.max(1, Math.ceil(pendingTransactions.length / DEFAULT_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedPending = pendingTransactions.slice(
+    (safePage - 1) * DEFAULT_PAGE_SIZE,
+    safePage * DEFAULT_PAGE_SIZE,
+  )
+
+  const groupedPageByClass = useMemo(() => {
+    const map = new Map<string, { className: string; teacher: string; items: Transaction[] }>()
+    for (const tx of pagedPending) {
+      const existing = map.get(tx.classId)
+      if (existing) {
+        existing.items.push(tx)
+      } else {
+        const cls = state.classes.find((c) => c.id === tx.classId)
+        map.set(tx.classId, {
+          className: tx.className,
+          teacher: cls?.teacherName ?? tx.actorName,
+          items: [tx],
+        })
+      }
+    }
+    return Array.from(map.entries())
+  }, [pagedPending, state.classes])
+
+  const verifiedTodayTotal = useMemo(
+    () =>
+      state.transactions
+        .filter((t) => t.isToday && t.type === 'Setor' && t.status === 'Diterima')
+        .reduce((sum, t) => sum + t.amount, 0),
+    [state.transactions],
+  )
+
+  return (
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+            Rekonsiliasi Kas Fisik
+          </h1>
+          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+            Cocokkan uang tunai yang diserahkan Wali Kelas dengan catatan setoran sistem.
+          </p>
+        </div>
+
+        {pendingTransactions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const count = verifyAllPending()
+              notify({
+                message: 'Semua kas fisik telah diverifikasi',
+                description: `${count} transaksi berpindah ke status Diterima.`,
+                tone: 'success',
+              })
+            }}
+            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Verifikasi Semua ({pendingTransactions.length})
+          </button>
+        )}
+      </header>
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <article className="rounded-md border border-outline bg-surface-card p-4">
+          <p className="text-[0.75rem] font-medium text-on-surface-muted">Belum Diverifikasi</p>
+          <p className="mt-1 text-[1.5rem] font-bold tracking-[-0.025em] text-on-audit-subtle tabular-nums">
+            {formatRupiah(pendingCashAmount)}
+          </p>
+          <p className="mt-1 text-[0.75rem] text-on-surface-muted tabular-nums">
+            {pendingTransactions.length} setoran dari {totalPendingClasses} kelas
+          </p>
+        </article>
+        <article className="rounded-md border border-outline bg-surface-card p-4">
+          <p className="text-[0.75rem] font-medium text-on-surface-muted">Kas Fisik Diterima (Hari Ini)</p>
+          <p className="mt-1 text-[1.5rem] font-bold tracking-[-0.025em] text-on-deposit-subtle tabular-nums">
+            {formatRupiah(verifiedTodayTotal)}
+          </p>
+          <p className="mt-1 text-[0.75rem] text-on-surface-muted">Siap masuk buku kas utama</p>
+        </article>
+        <article className="rounded-md border border-outline bg-surface-card p-4">
+          <p className="text-[0.75rem] font-medium text-on-surface-muted">Status Harian</p>
+          <p className="mt-1 text-[1.125rem] font-semibold text-on-surface">
+            {pendingTransactions.length === 0 ? 'Rekonsiliasi Selesai' : 'Menunggu Serah Terima'}
+          </p>
+          <p className="mt-1 text-[0.75rem] text-on-surface-muted">
+            {pendingTransactions.length === 0
+              ? 'Seluruh setoran hari ini sudah cocok dengan kas fisik.'
+              : 'Pastikan nominal fisik sesuai sebelum menekan Terima.'}
+          </p>
+        </article>
+      </section>
+
+      {pendingTransactions.length === 0 ? (
+        <section className="flex flex-col items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-6 py-14 text-center">
+          <CheckCircle2 className="h-9 w-9 text-deposit" aria-hidden="true" />
+          <h2 className="text-[1rem] font-semibold text-on-surface">Seluruh Kas Telah Terverifikasi</h2>
+          <p className="max-w-md text-[0.8125rem] text-on-surface-muted">
+            Tidak ada setoran berstatus menunggu saat ini. Setoran baru dari Wali Kelas akan muncul otomatis di halaman ini.
+          </p>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-4">
+          {groupedPageByClass.map(([classId, group]) => {
+            const classMeta = classTotalsMap.get(classId) ?? { count: group.items.length, total: 0 }
+            return (
+              <div
+                key={classId}
+                aria-label={`Setoran belum verifikasi kelas ${group.className}`}
+                className="overflow-hidden rounded-md border border-outline bg-surface-card"
+              >
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-surface px-4 py-3">
+                  <div>
+                    <h2 className="text-[0.875rem] font-semibold text-on-surface">
+                      Kelas {group.className} — {group.teacher}
+                    </h2>
+                    <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
+                      {classMeta.count} setoran tertunda | Total {formatRupiah(classMeta.total)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const count = verifyClassPending(classId)
+                      notify({
+                        message: `Kas kelas ${group.className} diterima`,
+                        description: `${count} transaksi (${formatRupiah(classMeta.total)}) terverifikasi.`,
+                        tone: 'success',
+                      })
+                    }}
+                    className="press-scale inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    Verifikasi Kelas {group.className}
+                  </button>
+                </header>
+
+                <div className="divide-y divide-outline">
+                  {group.items.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[0.8125rem] font-medium text-on-surface">
+                          {tx.studentName}{' '}
+                          <span className="font-mono text-[0.75rem] font-normal text-muted">{tx.studentNis}</span>
+                          {tx.edited && (
+                            <span className="ml-2 rounded-xs bg-audit-subtle px-1.5 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle">
+                              Diedit
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
+                          {formatDateKeyShort(getTransactionDateKey(tx))} | {formatTimeWib(tx.createdAt)} |{' '}
+                          {tx.note ?? 'Setoran tunai'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="text-[0.875rem] font-bold text-on-deposit-subtle tabular-nums">
+                          {formatRupiah(tx.amount, { signed: true })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            verifyTransaction(tx.id)
+                            notify({
+                              message: 'Setoran diverifikasi',
+                              description: `${tx.studentName} (${formatRupiah(tx.amount)})`,
+                              tone: 'success',
+                            })
+                          }}
+                          className="rounded-sm border border-outline bg-surface-card px-2.5 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                        >
+                          Terima
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+
+          <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+            <Pagination
+              currentPage={safePage}
+              totalItems={pendingTransactions.length}
+              pageSize={DEFAULT_PAGE_SIZE}
+              onPageChange={setPage}
+              itemLabel="setoran tertunda"
+              className="border-t-0"
+            />
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
