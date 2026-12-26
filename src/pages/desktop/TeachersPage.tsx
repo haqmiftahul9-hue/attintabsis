@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, Plus, Search, PencilLine, Trash2, AlertTriangle, X } from 'lucide-react'
+import { Users, Plus, Search, PencilLine, Trash2, AlertTriangle, UserRound, X } from 'lucide-react'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { TeacherFormDialog } from '@/components/ui/TeacherFormDialog'
 import { NativeDialog } from '@/components/ui/NativeDialog'
@@ -146,41 +146,54 @@ export function TeachersPage() {
             {visibleCards.map(({ cls, teacher, students, savedToday, balance, pending }) => (
               <article
                 key={cls.id}
-                className="flex flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4"
+                className="flex h-full flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-outline bg-surface-muted text-[0.75rem] font-semibold text-on-surface">
-                    {teacher ? getInitials(teacher.name) : cls.name}
+                    {teacher ? (
+                      getInitials(teacher.name)
+                    ) : (
+                      <UserRound className="h-4 w-4 text-muted" aria-hidden="true" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2">
                       <h2
-                        className={`truncate text-[0.875rem] font-semibold ${
+                        className={`min-w-0 truncate text-[0.875rem] font-semibold leading-[1.3] ${
                           teacher ? 'text-on-surface' : 'text-on-audit-subtle'
                         }`}
                       >
                         {teacher ? teacher.name : 'Belum ditugaskan'}
                       </h2>
-                      <span className="shrink-0 rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] font-medium text-on-surface">
+                      <span className="class-badge font-semibold text-on-surface">
                         {cls.name}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[0.75rem] text-on-surface-muted tabular-nums">
-                      {teacher ? `${teacher.phone} • ${cls.room}` : `Ruang: ${cls.room} • Silakan tetapkan wali kelas`}
+                    <p className="mt-1 truncate text-[0.75rem] text-on-surface-muted tabular-nums">
+                      {teacher
+                        ? [
+                            teacher.phone && teacher.phone !== '-' ? teacher.phone : 'Kontak belum diisi',
+                            cls.room && cls.room !== '-' ? cls.room : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : cls.room && cls.room !== '-'
+                          ? `Ruang ${cls.room} · Tetapkan wali`
+                          : 'Tetapkan wali kelas'}
                     </p>
                   </div>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-3 border-y border-outline py-3 text-[0.75rem]">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-muted">Saldo Kelas</dt>
-                    <dd className="mt-0.5 font-semibold text-on-surface tabular-nums">
+                    <dd className="mt-0.5 whitespace-nowrap font-semibold text-on-surface tabular-nums">
                       {formatRupiah(balance)}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-muted">Menabung Hari Ini</dt>
-                    <dd className="mt-0.5 font-semibold text-on-surface tabular-nums">
+                    <dd className="mt-0.5 whitespace-nowrap font-semibold text-on-surface tabular-nums">
                       {savedToday} / {students.length} siswa
                     </dd>
                   </div>

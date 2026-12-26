@@ -109,7 +109,7 @@ export function BatchPromotionPage() {
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-8 min-w-[7rem] shrink-0 items-center justify-center rounded-sm border border-outline bg-surface px-2.5 font-mono text-[0.75rem] font-semibold text-on-surface">
+                <span className="inline-flex h-8 min-w-[8.75rem] shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-outline bg-surface px-3 font-sans text-[0.75rem] font-semibold text-on-surface">
                   {row.className}
                 </span>
                 <div>

@@ -1,7 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { DesktopLayout } from '@/components/layout/DesktopLayout'
+import { ProtectedRoute } from '@/components/ui/ProtectedRoute'
+import { AuthProvider } from '@/context/AuthContext'
 import { SavingsProvider } from '@/context/SavingsContext'
 import { ToastProvider } from '@/context/ToastContext'
+import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/desktop/DashboardPage'
 import { TransactionsPage } from '@/pages/desktop/TransactionsPage'
 import { WithdrawalsPage } from '@/pages/desktop/WithdrawalsPage'
@@ -43,15 +46,39 @@ function DesktopRoutes() {
 export default function App() {
   return (
     <ToastProvider>
-      <SavingsProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/admin-mobile" element={<AdminMobilePage />} />
-            <Route path="/wali-kelas" element={<WaliKelasMobilePage />} />
-            <Route path="/*" element={<DesktopRoutes />} />
-          </Routes>
-        </BrowserRouter>
-      </SavingsProvider>
+      <AuthProvider>
+        <SavingsProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/admin-mobile"
+                element={
+                  <ProtectedRoute allowedRoles={['admin_tu']}>
+                    <AdminMobilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wali-kelas"
+                element={
+                  <ProtectedRoute allowedRoles={['wali_kelas', 'admin_tu']}>
+                    <WaliKelasMobilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute allowedRoles={['admin_tu']}>
+                    <DesktopRoutes />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </BrowserRouter>
+        </SavingsProvider>
+      </AuthProvider>
     </ToastProvider>
   )
 }

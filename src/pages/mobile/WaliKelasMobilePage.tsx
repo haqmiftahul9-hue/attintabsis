@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Bell,
   Search,
@@ -16,6 +16,8 @@ import {
   Users,
   Plus,
   BookOpen,
+  Loader2,
+  LogOut,
 } from 'lucide-react'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
 import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
@@ -25,11 +27,12 @@ import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
+import { exportSingleClassWorkbook } from '@/lib/excelExport'
 import {
   DEMO_TODAY,
-  exportToCsv,
   formatDateKeyShort,
   formatDateKeyWithDay,
   formatMonthKey,
@@ -44,13 +47,26 @@ import type { Student, Transaction } from '@/types/savings'
 type WaliTab = 'beranda' | 'input' | 'riwayat' | 'siswa' | 'rekap'
 
 export function WaliKelasMobilePage() {
+  const { profile, signOut } = useAuth()
+  const navigate = useNavigate()
   const { state, recordBulkDeposits, setActiveTeacherClass } = useSavings()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
+  const isLockedToClass = profile?.role === 'wali_kelas' && Boolean(profile.classId)
+  const effectiveClassId = isLockedToClass ? (profile?.classId as string) : state.activeTeacherClassId
   const activeClass =
-    state.classes.find((c) => c.id === state.activeTeacherClassId) ??
+    state.classes.find((c) => c.id === effectiveClassId) ??
     state.classes[0]
+
+  const handleLogout = async () => {
+    await signOut()
+    notify({
+      message: profile ? 'Berhasil keluar dari akun' : 'Menuju halaman login',
+      tone: 'info',
+    })
+    navigate('/login', { replace: true })
+  }
 
   const [tab, setTab] = useState<WaliTab>('beranda')
   const [search, setSearch] = useState('')
@@ -76,6 +92,7 @@ export function WaliKelasMobilePage() {
   const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
   const [notifOpen, setNotifOpen] = useState(false)
   const [classPickerOpen, setClassPickerOpen] = useState(false)
+  const [exportingClass, setExportingClass] = useState(false)
 
   useEffect(() => {
     document.title = `${activeClass.teacherShortName} — Wali Kelas ${activeClass.name}`
@@ -269,16 +286,28 @@ export function WaliKelasMobilePage() {
     }
   }
 
-  const handleExportClass = () => {
-    exportToCsv(
-      `rekap-kelas-${activeClass.name}-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['NIS', 'Nama Siswa', 'Menabung Hari Ini', 'Total Saldo (Rp)'],
-      classStudents.map((s) => [s.nis, s.name, s.savedToday ? 'Ya' : 'Belum', s.balance]),
-    )
-    notify({ message: `Rekap Kelas ${activeClass.name} diekspor (CSV)`, tone: 'success' })
+  const handleExportClass = async () => {
+    if (exportingClass) return
+    setExportingClass(true)
+    try {
+      const res = await exportSingleClassWorkbook(activeClass, state)
+      notify({
+        message: `Rekap Kelas ${activeClass.name} diekspor (Excel)`,
+        description: `${res.studentCount} siswa & ${res.txCount} transaksi.`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal mengekspor Excel kelas',
+        tone: 'error',
+      })
+    } finally {
+      setExportingClass(false)
+    }
   }
 
   const handleSwitchClass = (classId: string) => {
+    if (isLockedToClass) return
     setActiveTeacherClass(classId)
     setDrafts({})
     setSearch('')
@@ -304,14 +333,20 @@ export function WaliKelasMobilePage() {
             <h1 className="truncate text-[0.875rem] font-semibold text-on-surface">
               Halo, {activeClass.teacherShortName}
             </h1>
-            <button
-              type="button"
-              onClick={() => setClassPickerOpen(true)}
-              aria-label={`Ganti kelas, saat ini Wali Kelas ${activeClass.name}`}
-              className="shrink-0 rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:border-outline-strong hover:text-on-surface"
-            >
-              Kelas {activeClass.name}
-            </button>
+            {isLockedToClass ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted">
+                Kelas {activeClass.name}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setClassPickerOpen(true)}
+                aria-label={`Ganti kelas, saat ini Wali Kelas ${activeClass.name}`}
+                className="shrink-0 whitespace-nowrap rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:border-outline-strong hover:text-on-surface"
+              >
+                Kelas {activeClass.name}
+              </button>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -328,6 +363,15 @@ export function WaliKelasMobilePage() {
               {classAudits.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-audit" aria-hidden="true" />
               )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label="Keluar dari akun"
+              title="Keluar"
+              className="press-scale inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -961,11 +1005,16 @@ export function WaliKelasMobilePage() {
                   <h2 className="text-[0.8125rem] font-semibold text-on-surface">Saldo Tertinggi</h2>
                   <button
                     type="button"
+                    disabled={exportingClass}
                     onClick={handleExportClass}
-                    className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface-muted hover:text-on-surface"
+                    className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface-muted hover:text-on-surface disabled:cursor-wait disabled:opacity-65"
                   >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    CSV
+                    {exportingClass ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {exportingClass ? 'Excel…' : 'Excel'}
                   </button>
                 </header>
                 <div className="divide-y divide-outline">
@@ -990,6 +1039,15 @@ export function WaliKelasMobilePage() {
                     ))}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-4 text-[0.8125rem] font-semibold text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+              >
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Keluar dari Akun</span>
+              </button>
             </section>
           )}
         </main>
@@ -1134,7 +1192,8 @@ export function WaliKelasMobilePage() {
         </div>
       </NativeDialog>
 
-      {/* Class Switcher Dialog */}
+      {/* Class Switcher Dialog (hanya untuk Admin / pratinjau dev, dikunci bagi Wali Kelas) */}
+      {!isLockedToClass && (
       <NativeDialog open={classPickerOpen} onClose={() => setClassPickerOpen(false)} labelledBy="wali-class-title">
         <div className="rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)]">
           <header className="mb-3 flex items-center justify-between">
@@ -1150,7 +1209,7 @@ export function WaliKelasMobilePage() {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </header>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {state.classes.map((c) => {
               const selected = c.id === activeClass.id
               return (
@@ -1158,13 +1217,15 @@ export function WaliKelasMobilePage() {
                   key={c.id}
                   type="button"
                   onClick={() => handleSwitchClass(c.id)}
-                  className={`rounded-sm border px-2 py-2.5 text-center transition-colors ${
+                  className={`min-w-0 rounded-sm border px-2.5 py-2.5 text-center transition-colors ${
                     selected
                       ? 'border-primary bg-primary text-on-primary'
                       : 'border-outline bg-surface-card text-on-surface hover:bg-surface-muted'
                   }`}
                 >
-                  <p className="font-mono text-[0.8125rem] font-semibold">{c.name}</p>
+                  <p className="truncate whitespace-nowrap font-sans text-[0.75rem] font-semibold">
+                    {c.name}
+                  </p>
                   <p className={`mt-0.5 truncate text-[0.6875rem] ${selected ? 'text-outline' : 'text-muted'}`}>
                     {c.teacherShortName}
                   </p>
@@ -1174,6 +1235,7 @@ export function WaliKelasMobilePage() {
           </div>
         </div>
       </NativeDialog>
+      )}
     </div>
   )
 }

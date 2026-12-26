@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Download, Printer } from 'lucide-react'
+import { ArrowDownUp, DatabaseBackup, Download, Loader2, Printer, Users, Wallet } from 'lucide-react'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
-import { exportToCsv, formatMonthKey, formatRupiah, getTransactionDateKey } from '@/lib/format'
+import { exportClassReportWorkbook, exportFullBackupWorkbook } from '@/lib/excelExport'
+import { formatMonthKey, formatRupiah, getTransactionDateKey } from '@/lib/format'
 
 export function ReportsPage() {
   const { state, totalSchoolBalance } = useSavings()
@@ -11,6 +12,7 @@ export function ReportsPage() {
   const [gradeFilter, setGradeFilter] = useState<'Semua' | number>('Semua')
   const [monthFilter, setMonthFilter] = useState<string>('Semua')
   const [page, setPage] = useState(1)
+  const [exportingMode, setExportingMode] = useState<'report' | 'backup' | null>(null)
 
   const availableMonths = useMemo(() => {
     const months = new Set<string>()
@@ -61,31 +63,46 @@ export function ReportsPage() {
     safePage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleExport = () => {
-    exportToCsv(
-      `laporan-per-kelas-${monthFilter === 'Semua' ? 'semua-bulan' : monthFilter}.csv`,
-      [
-        'Kelas',
-        'Wali Kelas',
-        'Jumlah Siswa',
-        'Siswa Menabung (Terbaru)',
-        'Partisipasi (%)',
-        `Setoran ${periodLabel} (Rp)`,
-        `Penarikan ${periodLabel} (Rp)`,
-        'Total Saldo Akhir (Rp)',
-      ],
-      classSummaries.map((c) => [
-        c.name,
-        c.teacherName,
-        c.studentCount,
-        c.savedCount,
-        c.participationPct,
-        c.periodDep,
-        c.periodWd,
-        c.balance,
-      ]),
-    )
-    notify({ message: 'Laporan per kelas berhasil diekspor (CSV)', tone: 'success' })
+  const handleExportReport = async () => {
+    if (exportingMode) return
+    setExportingMode('report')
+    try {
+      const res = await exportClassReportWorkbook(state, { gradeFilter, monthFilter })
+      notify({
+        message: 'Laporan Excel berhasil diunduh',
+        description: `${res.filename} (${res.classCount} kelas, 3 sheet).`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal membuat laporan Excel',
+        description: 'Silakan coba beberapa saat lagi.',
+        tone: 'error',
+      })
+    } finally {
+      setExportingMode(null)
+    }
+  }
+
+  const handleExportBackup = async () => {
+    if (exportingMode) return
+    setExportingMode('backup')
+    try {
+      const res = await exportFullBackupWorkbook(state)
+      notify({
+        message: 'Backup lengkap Excel berhasil diunduh',
+        description: `${res.sheetCount} sheet (${res.studentCount} siswa & ${res.txCount} transaksi).`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal membuat file backup Excel',
+        description: 'Silakan coba beberapa saat lagi.',
+        tone: 'error',
+      })
+    } finally {
+      setExportingMode(null)
+    }
   }
 
   return (
@@ -96,57 +113,96 @@ export function ReportsPage() {
             Rekap &amp; Laporan
           </h1>
           <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
-            Ringkasan saldo, arus kas harian, dan tingkat partisipasi menabung tiap kelas.
+            Ringkasan saldo, arus kas, dan ekspor Excel lengkap per kelas, per siswa, serta riwayat tabungan untuk backup.
           </p>
         </div>
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleExport}
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted"
+            disabled={exportingMode !== null}
+            onClick={handleExportBackup}
+            className="press-scale inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-deposit-border bg-deposit-subtle px-3 text-[0.8125rem] font-semibold text-on-deposit-subtle hover:bg-deposit-subtle/75 disabled:cursor-wait disabled:opacity-65"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export Excel (CSV)
+            {exportingMode === 'backup' ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <DatabaseBackup className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            {exportingMode === 'backup' ? 'Menyiapkan Backup…' : 'Backup Lengkap (.xlsx)'}
+          </button>
+          <button
+            type="button"
+            disabled={exportingMode !== null}
+            onClick={handleExportReport}
+            className="press-scale inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65"
+          >
+            {exportingMode === 'report' ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            {exportingMode === 'report' ? 'Menyiapkan…' : 'Export Excel'}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+            className="press-scale inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
           >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Cetak / PDF
           </button>
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] text-on-surface-muted">Total Saldo Aktif</p>
-          <p className="mt-1 text-[1.5rem] font-bold text-on-surface tabular-nums">
+      <section aria-label="Ringkasan laporan" className="kpi-grid--3">
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Total Saldo Aktif
+            </h2>
+            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-surface">
             {formatRupiah(gradeFilter === 'Semua' ? totalSchoolBalance : totalDisplayed)}
           </p>
-        </div>
-        <div className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] text-on-surface-muted">Arus Bersih ({periodLabel})</p>
+          <p className="kpi-card__meta text-muted tabular-nums">
+            {classSummaries.length} kelas ditampilkan
+          </p>
+        </article>
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Arus Bersih ({periodLabel})
+            </h2>
+            <ArrowDownUp className="mt-0.5 h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
+          </header>
           <p
-            className={`mt-1 text-[1.5rem] font-bold tabular-nums ${
+            className={`kpi-card__value ${
               totalPeriodDep - totalPeriodWd < 0 ? 'text-on-withdrawal-subtle' : 'text-on-deposit-subtle'
             }`}
           >
             {formatRupiah(totalPeriodDep - totalPeriodWd, { signed: true })}
           </p>
-          <p className="mt-1 text-[0.75rem] text-muted tabular-nums">
-            Masuk {formatRupiah(totalPeriodDep)} • Keluar {formatRupiah(totalPeriodWd)}
+          <p className="kpi-card__meta text-muted tabular-nums">
+            Masuk {formatRupiah(totalPeriodDep)} · Keluar {formatRupiah(totalPeriodWd)}
           </p>
-        </div>
-        <div className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] text-on-surface-muted">Rata-rata Saldo per Siswa</p>
-          <p className="mt-1 text-[1.5rem] font-bold text-on-surface tabular-nums">
+        </article>
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Rata-rata Saldo per Siswa
+            </h2>
+            <Users className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-surface">
             {formatRupiah(
               totalSchoolBalance / Math.max(1, state.students.filter((s) => s.active).length),
             )}
           </p>
-        </div>
+          <p className="kpi-card__meta text-muted tabular-nums">
+            {state.students.filter((s) => s.active).length} siswa aktif terdaftar
+          </p>
+        </article>
       </section>
 
       <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
@@ -195,27 +251,29 @@ export function ReportsPage() {
         <div tabIndex={0} role="region" aria-label="Tabel laporan saldo per kelas" className="table-scroll-region">
           <table className="responsive-table">
             <thead>
-              <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">Kelas</th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">Wali Kelas</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Siswa</th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">Partisipasi</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Masuk ({monthFilter === 'Semua' ? 'Total' : formatMonthKey(monthFilter)})</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Keluar ({monthFilter === 'Semua' ? 'Total' : formatMonthKey(monthFilter)})</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Total Saldo</th>
+              <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-start font-medium">Kelas</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">Wali Kelas</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Siswa</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">Partisipasi</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Masuk ({monthFilter === 'Semua' ? 'Total' : formatMonthKey(monthFilter)})</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Keluar ({monthFilter === 'Semua' ? 'Total' : formatMonthKey(monthFilter)})</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end font-medium">Total Saldo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline">
+            <tbody>
               {pagedSummaries.map((c) => (
-                <tr key={c.id} className="hover:bg-surface">
-                  <td className="px-4 py-2.5 font-mono text-[0.8125rem] font-semibold text-on-surface">
-                    {c.name}
+                <tr key={c.id}>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 ps-4">
+                    <span className="class-badge font-semibold text-on-surface">{c.name}</span>
                   </td>
-                  <td className="px-4 py-2.5 text-[0.8125rem] text-on-surface">{c.teacherName}</td>
-                  <td className="px-4 py-2.5 text-end text-[0.8125rem] text-on-surface-muted tabular-nums">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.8125rem] text-on-surface">
+                    {c.teacherName}
+                  </td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] text-on-surface-muted tabular-nums">
                     {c.studentCount}
                   </td>
-                  <td className="min-w-[10rem] px-4 py-2.5">
+                  <td className="min-w-[9.5rem] px-3.5 py-2.5">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                         <div
@@ -223,18 +281,18 @@ export function ReportsPage() {
                           style={{ width: `${Math.min(100, c.participationPct)}%` }}
                         />
                       </div>
-                      <span className="w-9 text-end text-[0.75rem] text-on-surface-muted tabular-nums">
+                      <span className="w-9 shrink-0 text-end text-[0.75rem] text-on-surface-muted tabular-nums">
                         {c.participationPct}%
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-end text-[0.8125rem] font-medium text-on-deposit-subtle tabular-nums">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-medium text-on-deposit-subtle tabular-nums">
                     {c.periodDep > 0 ? formatRupiah(c.periodDep, { signed: true }) : '—'}
                   </td>
-                  <td className="px-4 py-2.5 text-end text-[0.8125rem] font-medium text-on-withdrawal-subtle tabular-nums">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-medium text-on-withdrawal-subtle tabular-nums">
                     {c.periodWd > 0 ? formatRupiah(-c.periodWd, { signed: true }) : '—'}
                   </td>
-                  <td className="px-4 py-2.5 text-end">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end">
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-[0.8125rem] font-semibold text-on-surface tabular-nums">
                         {formatRupiah(c.balance)}

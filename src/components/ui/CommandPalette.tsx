@@ -1,21 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Search,
-  LayoutDashboard,
-  ReceiptText,
-  Banknote,
-  ClipboardCheck,
-  Landmark,
-  History,
-  FileSpreadsheet,
-  GraduationCap,
-  IdCard,
-  ArrowUpCircle,
-  Smartphone,
-} from 'lucide-react'
+import { Search, Smartphone } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { useSavings } from '@/context/SavingsContext'
+import { ADMIN_NAV_GROUPS } from '@/lib/adminNav'
 import { formatRupiah } from '@/lib/format'
 import type { Student } from '@/types/savings'
 
@@ -27,16 +15,14 @@ interface CommandPaletteProps {
 }
 
 const NAV_COMMANDS = [
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard, group: 'Halaman' },
-  { label: 'Transaksi Harian', path: '/transaksi', icon: ReceiptText, group: 'Halaman' },
-  { label: 'Penarikan Dana', path: '/penarikan', icon: Banknote, group: 'Halaman' },
-  { label: 'Rekonsiliasi Kas', path: '/rekonsiliasi', icon: ClipboardCheck, group: 'Halaman' },
-  { label: 'Setor ke Bank', path: '/setor-bank', icon: Landmark, group: 'Halaman' },
-  { label: 'Log Aktivitas & Edit', path: '/log-audit', icon: History, group: 'Halaman' },
-  { label: 'Rekap & Laporan', path: '/laporan', icon: FileSpreadsheet, group: 'Halaman' },
-  { label: 'Data Siswa & Kelas', path: '/siswa', icon: GraduationCap, group: 'Halaman' },
-  { label: 'Wali Kelas', path: '/wali-kelas-list', icon: IdCard, group: 'Halaman' },
-  { label: 'Kenaikan Kelas Massal', path: '/kenaikan-kelas', icon: ArrowUpCircle, group: 'Halaman' },
+  ...ADMIN_NAV_GROUPS.flatMap((group) =>
+    group.items.map((item) => ({
+      label: item.label,
+      path: item.to,
+      icon: item.icon,
+      group: 'Halaman',
+    })),
+  ),
   { label: 'Mode Mobile Admin TU', path: '/admin-mobile', icon: Smartphone, group: 'Mode Tampilan' },
 ]
 
@@ -138,14 +124,14 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
                     className="flex items-center justify-between gap-2 rounded-sm px-2.5 py-2 transition-colors hover:bg-surface-muted"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[0.8125rem] font-medium text-on-surface">
-                        {s.name}{' '}
-                        <span className="font-mono text-[0.75rem] font-normal text-muted">
+                      <p className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-medium text-on-surface">
+                        <span className="truncate">{s.name}</span>
+                        <span className="shrink-0 font-mono text-[0.75rem] font-normal text-muted tabular-nums">
                           {s.nis}
                         </span>
                       </p>
                       <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
-                        Kelas {s.className} | Saldo {formatRupiah(s.balance)}
+                        Kelas {s.className} · Saldo {formatRupiah(s.balance)}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">

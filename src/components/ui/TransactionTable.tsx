@@ -20,6 +20,7 @@ interface TransactionTableProps {
   onlyToday?: boolean
   defaultType?: CashFilterType
   showStatusFilter?: boolean
+  compact?: boolean
   pageSize?: number
   actorName?: string
   actorRole?: 'Admin TU' | 'Wali Kelas'
@@ -34,6 +35,7 @@ export function TransactionTable({
   onlyToday = false,
   defaultType = 'Semua',
   showStatusFilter = false,
+  compact = false,
   pageSize = DEFAULT_PAGE_SIZE,
   actorName = 'Ibu Ratna',
   actorRole = 'Admin TU',
@@ -134,39 +136,50 @@ export function TransactionTable({
     setPage(1)
   }
 
+  const hasActiveFilter =
+    Boolean(search.trim()) ||
+    classFilter !== 'Semua' ||
+    monthFilter !== 'Semua' ||
+    Boolean(dateFilter) ||
+    typeFilter !== defaultType ||
+    statusFilter !== 'Semua'
+
   return (
     <section
       aria-labelledby={headingId}
       className="overflow-hidden rounded-md border border-outline bg-surface-card"
     >
-      {/* Toolbar */}
-      <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id={headingId} className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
-            {title}
-          </h2>
-          <span className="rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
-            {totalMatchingCount} transaksi
-          </span>
+      {/* Toolbar: structured 2-row header so controls never leave awkward orphans */}
+      <search className="flex flex-col gap-2.5 border-b border-outline px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={headingId} className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
+              {title}
+            </h2>
+            <span className="whitespace-nowrap rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
+              {totalMatchingCount} transaksi
+            </span>
+          </div>
+
           {(filteredTotals.deposit > 0 || filteredTotals.withdrawal > 0) && (
-            <span className="inline-flex flex-wrap items-center gap-2 text-[0.75rem] font-semibold tabular-nums">
+            <div className="inline-flex flex-wrap items-center gap-3 text-[0.75rem] font-semibold tabular-nums">
               {filteredTotals.deposit > 0 && (
-                <span className="text-on-deposit-subtle">
+                <span className="whitespace-nowrap text-on-deposit-subtle">
                   {formatRupiah(filteredTotals.deposit, { signed: true })}
                 </span>
               )}
               {filteredTotals.withdrawal > 0 && (
-                <span className="text-on-withdrawal-subtle">
+                <span className="whitespace-nowrap text-on-withdrawal-subtle">
                   {formatRupiah(-filteredTotals.withdrawal, { signed: true })}
                 </span>
               )}
-            </span>
+            </div>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Search Input */}
-          <label className="relative flex h-8 w-full items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary sm:w-56">
+          <label className="relative flex h-8 w-full min-w-[11rem] flex-1 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary sm:max-w-[15rem]">
             <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             <input
               type="search"
@@ -178,7 +191,7 @@ export function TransactionTable({
               }}
               placeholder="Cari nama atau NIS…"
               aria-label="Cari nama siswa atau NIS dalam tabel"
-              className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+              className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
             />
           </label>
 
@@ -223,35 +236,20 @@ export function TransactionTable({
           </select>
 
           {/* Date Filter */}
-          <div className="flex items-center gap-1">
-            <input
-              type="date"
-              aria-label="Filter tanggal menabung"
-              value={dateFilter}
-              onChange={(e) => {
-                const nextDate = e.target.value
-                setDateFilter(nextDate)
-                if (nextDate && monthFilter !== 'Semua' && !nextDate.startsWith(monthFilter)) {
-                  setMonthFilter(nextDate.slice(0, 7))
-                }
-                setPage(1)
-              }}
-              className="h-8 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
-            />
-            {(dateFilter || monthFilter !== 'Semua') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMonthFilter('Semua')
-                  setDateFilter('')
-                  setPage(1)
-                }}
-                className="h-8 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+          <input
+            type="date"
+            aria-label="Filter tanggal menabung"
+            value={dateFilter}
+            onChange={(e) => {
+              const nextDate = e.target.value
+              setDateFilter(nextDate)
+              if (nextDate && monthFilter !== 'Semua' && !nextDate.startsWith(monthFilter)) {
+                setMonthFilter(nextDate.slice(0, 7))
+              }
+              setPage(1)
+            }}
+            className="h-8 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
+          />
 
           {showStatusFilter && (
             <select
@@ -273,7 +271,7 @@ export function TransactionTable({
           <div
             role="group"
             aria-label="Filter tipe transaksi"
-            className="inline-flex items-center rounded-md border border-outline bg-surface p-0.5"
+            className="inline-flex shrink-0 items-center rounded-md border border-outline bg-surface p-0.5 sm:ms-auto"
           >
             {FILTER_TYPES.map((t) => {
               const active = typeFilter === t
@@ -297,6 +295,16 @@ export function TransactionTable({
               )
             })}
           </div>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="h-8 shrink-0 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </search>
 
@@ -326,92 +334,110 @@ export function TransactionTable({
         ) : (
           <table className="responsive-table responsive-table--stackable">
             <thead>
-              <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
+              <tr className="text-[0.75rem] font-medium text-on-surface-muted">
                 <th
                   scope="col"
                   aria-sort={sortBy === 'time' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}
-                  className="px-4 py-2.5 text-start font-medium"
+                  className="whitespace-nowrap px-3 py-2.5 ps-4 text-start font-medium"
                 >
                   <button
                     type="button"
                     onClick={() => toggleSort('time')}
-                    className="inline-flex items-center gap-1 text-on-surface-muted hover:text-on-surface"
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-on-surface-muted hover:text-on-surface"
                   >
-                    <span>Tanggal &amp; Waktu</span>
-                    <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
+                    <span>Tanggal</span>
+                    <ArrowUpDown className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  Siswa &amp; Kelas
+                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                  Siswa
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  Tipe
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                  Kelas
                 </th>
+                {!compact && (
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                    Tipe
+                  </th>
+                )}
                 <th
                   scope="col"
                   aria-sort={sortBy === 'amount' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}
-                  className="px-4 py-2.5 text-end font-medium"
+                  className="whitespace-nowrap px-3 py-2.5 text-end font-medium"
                 >
                   <button
                     type="button"
                     onClick={() => toggleSort('amount')}
-                    className="inline-flex items-center gap-1 text-on-surface-muted hover:text-on-surface"
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-on-surface-muted hover:text-on-surface"
                   >
                     <span>Nominal</span>
-                    <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
+                    <ArrowUpDown className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  Penginput
-                </th>
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  Status Kas Fisik
-                </th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">
+                {!compact && (
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                    Penginput
+                  </th>
+                )}
+                {!compact && (
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                    Status Kas
+                  </th>
+                )}
+                <th scope="col" className="whitespace-nowrap px-3 py-2.5 pe-4 text-end font-medium">
                   Aksi
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline">
+            <tbody>
               {pagedRows.map((tx) => {
                 const txDate = getTransactionDateKey(tx)
                 return (
-                  <tr key={tx.id} className="transition-colors duration-100 hover:bg-surface">
+                  <tr key={tx.id}>
                     <td
                       data-label="Tanggal"
-                      className="whitespace-nowrap px-4 py-2.5 text-[0.75rem] tabular-nums"
+                      data-stack-span="full"
+                      data-stack-inline="true"
+                      className="whitespace-nowrap px-3 py-2.5 ps-4 text-[0.75rem] tabular-nums"
                     >
-                      <div className="flex flex-col leading-[1.3]">
+                      <div className="flex flex-col leading-[1.35]">
                         <span className={tx.isToday ? 'font-medium text-on-surface' : 'font-semibold text-on-audit-subtle'}>
                           {formatDateKeyShort(txDate)}
                         </span>
                         <span className="text-muted">{formatTimeWib(tx.createdAt)}</span>
                       </div>
                     </td>
-                    <td data-stack-hide-label="true" className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
+                    <td data-stack-hide-label="true" className="min-w-[10.5rem] max-w-[18rem] px-3 py-2.5">
+                      <div className="flex min-w-0 flex-col leading-[1.35]">
                         <button
                           type="button"
+                          title={tx.studentName}
                           onClick={() => {
                             const found = state.students.find((s) => s.id === tx.studentId)
                             if (found) setLedgerStudent(found)
                           }}
-                          className="link-underline text-start text-[0.8125rem] font-medium text-on-surface hover:underline"
+                          className="link-underline block w-fit max-w-full truncate text-start text-[0.8125rem] font-medium text-on-surface hover:underline"
                         >
                           {tx.studentName}
                         </button>
-                        <span className="rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] leading-none text-on-surface-muted">
-                          {tx.className}
+                        <span className="font-mono text-[0.75rem] text-muted tabular-nums">
+                          NIS {tx.studentNis}
                         </span>
                       </div>
                     </td>
-                    <td data-stack-hide-label="true" data-stack-align="end" className="px-4 py-2.5">
-                      <TransactionTypeBadge type={tx.type} edited={tx.edited} />
+                    <td data-stack-hide-label="true" data-stack-align="end" className="whitespace-nowrap px-3 py-2.5">
+                      <span className="class-badge">{tx.className}</span>
                     </td>
+                    {!compact && (
+                      <td data-stack-hide-label="true" className="whitespace-nowrap px-3 py-2.5">
+                        <TransactionTypeBadge type={tx.type} edited={tx.edited} />
+                      </td>
+                    )}
                     <td
-                      data-label="Nominal"
+                      data-label={compact ? 'Nominal' : undefined}
+                      data-stack-hide-label={compact ? undefined : 'true'}
                       data-stack-align="end"
-                      className="whitespace-nowrap px-4 py-2.5 text-end tabular-nums"
+                      className="whitespace-nowrap px-3 py-2.5 text-end tabular-nums"
                     >
                       <span
                         className={`text-[0.8125rem] font-semibold ${
@@ -421,21 +447,29 @@ export function TransactionTable({
                         {formatRupiah(tx.type === 'Setor' ? tx.amount : -tx.amount, { signed: true })}
                       </span>
                     </td>
-                    <td
-                      data-label="Penginput"
-                      className="whitespace-nowrap px-4 py-2.5 text-[0.75rem] text-on-surface-muted"
-                    >
-                      {tx.actorName} ({tx.actorRole})
-                    </td>
-                    <td data-label="Kas Fisik" className="whitespace-nowrap px-4 py-2.5">
-                      <CashStatusBadge status={tx.status} />
-                    </td>
+                    {!compact && (
+                      <td
+                        data-label="Penginput"
+                        data-stack-inline="true"
+                        className="whitespace-nowrap px-3 py-2.5 text-[0.75rem]"
+                      >
+                        <div className="flex flex-col leading-[1.35]">
+                          <span className="font-medium text-on-surface">{tx.actorName}</span>
+                          <span className="text-muted">{tx.actorRole}</span>
+                        </div>
+                      </td>
+                    )}
+                    {!compact && (
+                      <td data-stack-hide-label="true" data-stack-align="end" className="whitespace-nowrap px-3 py-2.5">
+                        <CashStatusBadge status={tx.status} />
+                      </td>
+                    )}
                     <td
                       data-stack-hide-label="true"
                       data-stack-span="full"
-                      className="whitespace-nowrap px-4 py-2.5 text-end"
+                      className="whitespace-nowrap px-3 py-2.5 pe-4 text-end"
                     >
-                      <div className="inline-flex items-center gap-1">
+                      <div className="inline-flex items-center justify-end gap-1">
                         {tx.status === 'Menunggu' && (
                           <button
                             type="button"
@@ -447,36 +481,38 @@ export function TransactionTable({
                                 tone: 'success',
                               })
                             }}
-                            className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle transition-colors hover:bg-deposit-subtle"
+                            className="inline-flex h-7 items-center gap-1 rounded-xs border border-deposit-border bg-deposit-subtle px-2 text-[0.75rem] font-medium text-on-deposit-subtle transition-colors hover:bg-deposit-subtle/75"
                           >
-                            <Check className="h-3 w-3" aria-hidden="true" />
+                            <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
                             <span>Terima</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => onEdit(tx)}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:bg-surface-muted hover:text-on-surface"
+                          title="Edit transaksi"
+                          aria-label={`Edit transaksi ${tx.studentName}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface"
                         >
-                          <PencilLine className="h-3 w-3" aria-hidden="true" />
-                          <span>Edit</span>
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onPrintReceipt(tx)}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface transition-colors hover:bg-surface-muted"
+                          title="Cetak struk"
+                          aria-label={`Cetak struk ${tx.studentName}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface"
                         >
-                          <Printer className="h-3 w-3" aria-hidden="true" />
-                          <span>Struk</span>
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingTx(tx)}
+                          title="Hapus transaksi"
                           aria-label={`Hapus transaksi ${tx.studentName}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle transition-colors hover:bg-withdrawal-subtle"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
                         >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          <span>Hapus</span>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>

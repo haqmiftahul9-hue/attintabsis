@@ -33,69 +33,71 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
     <>
       <h1 className="sr-only-clean">Dashboard Tabungan Siswa</h1>
 
-      {/* Row 1: 4-Column KPI Grid */}
-      <section aria-label="Ringkasan Keuangan Hari Ini" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Row 1: 4-Column KPI Grid with Subgrid Baseline Alignment */}
+      <section aria-label="Ringkasan Keuangan Hari Ini" className="kpi-grid">
         {/* KPI 1 */}
-        <article className="flex h-full flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Total Saldo Aktif Sekolah</h2>
-            <Wallet className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Total Saldo Aktif Sekolah
+            </h2>
+            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </header>
-          <div className="flex flex-col gap-1">
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
-              {formatRupiah(totalSchoolBalance)}
-            </p>
-            <p className="text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
-              {activeStudentCount} siswa aktif • {state.classes.length} kelas
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-surface">
+            {formatRupiah(totalSchoolBalance)}
+          </p>
+          <p className="kpi-card__meta font-medium text-on-surface-muted tabular-nums">
+            {activeStudentCount} siswa aktif · {state.classes.length} kelas
+          </p>
         </article>
 
         {/* KPI 2 */}
-        <article className="flex h-full flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Setoran Hari Ini</h2>
-            <ArrowDownLeft className="h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Setoran Hari Ini
+            </h2>
+            <ArrowDownLeft className="mt-0.5 h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
           </header>
-          <div className="flex flex-col gap-1">
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-deposit-subtle tabular-nums">
-              {formatRupiah(todayDeposits, { signed: true })}
-            </p>
-            <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
-              {activeClassCountToday} kelas aktif hari ini
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-deposit-subtle">
+            {formatRupiah(todayDeposits, { signed: true })}
+          </p>
+          <p className="kpi-card__meta text-on-surface-muted tabular-nums">
+            {activeClassCountToday} kelas aktif hari ini
+          </p>
         </article>
 
         {/* KPI 3 */}
-        <article className="flex h-full flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Penarikan Hari Ini</h2>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Penarikan Hari Ini
+            </h2>
+            <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />
           </header>
-          <div className="flex flex-col gap-1">
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-withdrawal-subtle tabular-nums">
-              {formatRupiah(-todayWithdrawals, { signed: true })}
-            </p>
-            <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
-              {todayWithdrawalCount} transaksi hari ini
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-withdrawal-subtle">
+            {formatRupiah(-todayWithdrawals, { signed: true })}
+          </p>
+          <p className="kpi-card__meta text-on-surface-muted tabular-nums">
+            {todayWithdrawalCount} transaksi hari ini
+          </p>
         </article>
 
         {/* KPI 4 */}
-        <article className="flex h-full flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Kas Fisik Belum Verifikasi</h2>
-            <Clock className="h-4 w-4 shrink-0 text-on-audit-subtle" aria-hidden="true" />
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Kas Fisik Belum Verifikasi
+            </h2>
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-on-audit-subtle" aria-hidden="true" />
           </header>
-          <div className="flex flex-col gap-1">
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
-              {formatRupiah(pendingCashAmount)}
-            </p>
+          <p className="kpi-card__value text-on-surface">
+            {formatRupiah(pendingCashAmount)}
+          </p>
+          <div className="kpi-card__meta">
             <Link
               to="/rekonsiliasi"
-              className="link-underline inline-flex w-fit items-center text-[0.75rem] font-semibold text-on-surface hover:underline"
+              className="link-underline inline-flex w-fit items-center font-semibold text-on-surface hover:underline"
             >
               {pendingTransactions.length > 0
                 ? `Verifikasi (${pendingTransactions.length} item)`
@@ -129,20 +131,20 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
 
           <div className="flex flex-1 flex-col divide-y divide-outline">
             {latestAudits.length === 0 ? (
-              <p className="py-6 text-center text-[0.75rem] text-muted">
+              <p className="flex flex-1 items-center justify-center py-8 text-center text-[0.75rem] text-muted">
                 Belum ada koreksi atau penghapusan transaksi.
               </p>
             ) : (
               latestAudits.map((log) => (
               <div key={log.id} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.75rem] font-semibold text-on-surface">
-                    {log.actorName}{' '}
-                    <span className="ml-1 rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] font-normal text-on-surface-muted">
-                      {log.className}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="text-[0.75rem] font-semibold text-on-surface">
+                      {log.actorName}
                     </span>
-                  </span>
-                  <span className="shrink-0 text-[0.75rem] text-muted tabular-nums">
+                    <span className="class-badge">{log.className}</span>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap text-[0.75rem] text-muted tabular-nums">
                     {formatTimeWib(log.createdAt)}
                   </span>
                 </div>

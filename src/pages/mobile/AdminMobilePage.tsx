@@ -1,22 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Monitor,
-  Home,
-  ReceiptText,
-  History,
   LayoutGrid,
   Plus,
   Download,
-  RotateCcw,
   Check,
   ChevronRight,
   Trash2,
   Search,
-  GraduationCap,
-  IdCard,
-  ClipboardCheck,
-  Landmark,
+  Loader2,
+  LogOut,
 } from 'lucide-react'
 import { TransactionModal } from '@/components/ui/TransactionModal'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
@@ -25,12 +19,13 @@ import { ReceiptDialog } from '@/components/ui/ReceiptDialog'
 import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
+import { ADMIN_MOBILE_MORE_GROUPS, ADMIN_MOBILE_PRIMARY_ITEMS } from '@/lib/adminNav'
+import { exportAllTransactionsWorkbook } from '@/lib/excelExport'
 import {
-  exportToCsv,
   formatDateKeyShort,
-  formatFullDateTime,
   formatMonthKey,
   formatRelativeTime,
   formatRupiah,
@@ -42,6 +37,8 @@ import type { Student, Transaction, TransactionType } from '@/types/savings'
 type AdminTab = 'beranda' | 'transaksi' | 'log-edit' | 'lainnya'
 
 export function AdminMobilePage() {
+  const { profile, signOut } = useAuth()
+  const navigate = useNavigate()
   const {
     state,
     totalSchoolBalance,
@@ -50,9 +47,17 @@ export function AdminMobilePage() {
     unreadAuditCount,
     acknowledgeAudit,
     verifyTransaction,
-    resetDemoData,
   } = useSavings()
   const { notify } = useToast()
+
+  const handleLogout = async () => {
+    await signOut()
+    notify({
+      message: profile ? 'Berhasil keluar dari akun' : 'Menuju halaman login',
+      tone: 'info',
+    })
+    navigate('/login', { replace: true })
+  }
 
   const [tab, setTab] = useState<AdminTab>('beranda')
   const [txSearch, setTxSearch] = useState('')
@@ -69,6 +74,7 @@ export function AdminMobilePage() {
   const [deletingTx, setDeletingTx] = useState<Transaction | null>(null)
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null)
   const [ledgerStudent, setLedgerStudent] = useState<Student | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     document.title = 'Portal Tata Usaha — Mode Mobile'
@@ -117,24 +123,24 @@ export function AdminMobilePage() {
     safeAuditPage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleExportCsv = () => {
-    exportToCsv(
-      `tabungan-siswa-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['No Struk', 'Tanggal Menabung', 'Waktu Catat', 'NIS', 'Siswa', 'Kelas', 'Tipe', 'Nominal', 'Penginput', 'Status'],
-      state.transactions.map((t) => [
-        t.receiptNo,
-        formatDateKeyShort(getTransactionDateKey(t)),
-        formatFullDateTime(t.createdAt),
-        t.studentNis,
-        t.studentName,
-        t.className,
-        t.type,
-        t.type === 'Setor' ? t.amount : -t.amount,
-        t.actorName,
-        t.status,
-      ]),
-    )
-    notify({ message: 'Rekap transaksi diekspor ke CSV', tone: 'success' })
+  const handleExportExcel = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const res = await exportAllTransactionsWorkbook(state)
+      notify({
+        message: 'File Excel (.xlsx) berhasil diunduh',
+        description: `${res.filename} (${res.txCount} transaksi).`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal mengekspor Excel',
+        tone: 'error',
+      })
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -152,7 +158,7 @@ export function AdminMobilePage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Link
               to="/"
               aria-label="Buka Portal Desktop"
@@ -161,12 +167,16 @@ export function AdminMobilePage() {
             >
               <Monitor className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-outline bg-surface-muted"
-              title="Ibu Ratna Sari — Admin TU"
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label="Keluar dari akun"
+              title="Keluar"
+              className="press-scale inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle min-[360px]:px-2.5"
             >
-              <span className="text-[0.75rem] font-semibold text-on-surface">RS</span>
-            </div>
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden min-[360px]:inline">Keluar</span>
+            </button>
           </div>
         </header>
 
@@ -174,31 +184,6 @@ export function AdminMobilePage() {
         <main key={tab} className="view-enter flex flex-1 flex-col gap-3.5 px-4 py-3.5">
           {tab === 'beranda' && (
             <>
-              {/* Prominent Desktop Portal Entry Card */}
-              <section
-                aria-label="Akses Portal Desktop"
-                className="flex flex-col gap-3 rounded-md border border-primary-hover bg-on-secondary p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <h2 className="text-[0.875rem] font-semibold text-on-primary">Portal Desktop Tata Usaha</h2>
-                    <p className="text-[0.75rem] leading-[1.45] text-outline">
-                      Kelola rekap penuh, export Excel/PDF, kenaikan kelas &amp; master data.
-                    </p>
-                  </div>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-muted/50 bg-primary text-on-primary">
-                    <Monitor className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                </div>
-
-                <Link
-                  to="/"
-                  className="press-scale inline-flex h-9 w-full items-center justify-center rounded-sm bg-surface-card px-3 text-[0.75rem] font-semibold text-on-surface hover:bg-surface-muted"
-                >
-                  Masuk Portal Desktop
-                </Link>
-              </section>
-
               {/* Global School Cash Bento Grid */}
               <section aria-label="Kas Tabungan Sekolah" className="flex flex-col gap-2.5">
                 <article className="flex flex-col gap-1 rounded-md border border-outline bg-surface-card p-3.5">
@@ -314,7 +299,7 @@ export function AdminMobilePage() {
           {tab === 'transaksi' && (
             <section aria-label="Daftar transaksi" className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[0.875rem] font-semibold text-on-surface">Daftar Transaksi</h2>
+                <h2 className="text-[0.875rem] font-semibold text-on-surface">Transaksi Harian</h2>
                 <button
                   type="button"
                   onClick={() => setTxModal({ open: true, type: 'Setor' })}
@@ -449,12 +434,12 @@ export function AdminMobilePage() {
                                   const found = state.students.find((s) => s.id === tx.studentId)
                                   if (found) setLedgerStudent(found)
                                 }}
-                                className="block max-w-full truncate text-start text-[0.8125rem] font-semibold text-on-surface hover:underline"
+                                className="flex max-w-full items-center gap-1.5 text-start text-[0.8125rem] font-semibold text-on-surface hover:underline"
                               >
-                                {tx.studentName}{' '}
-                                <span className="font-mono text-[0.75rem] font-normal text-muted">{tx.className}</span>
+                                <span className="truncate">{tx.studentName}</span>
+                                <span className="class-badge">{tx.className}</span>
                               </button>
-                              <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
+                              <p className="mt-0.5 text-[0.75rem] text-on-surface-muted tabular-nums">
                                 <span className={tx.isToday ? '' : 'font-semibold text-on-audit-subtle'}>
                                   {formatDateKeyShort(txDate)}
                                 </span>
@@ -535,7 +520,7 @@ export function AdminMobilePage() {
           {tab === 'log-edit' && (
             <section aria-label="Log perubahan nominal" className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-[0.875rem] font-semibold text-on-surface">Log Perubahan &amp; Audit</h2>
+                <h2 className="text-[0.875rem] font-semibold text-on-surface">Log Edit &amp; Audit</h2>
                 <span className="text-[0.75rem] text-muted tabular-nums">{unreadAuditCount} baru</span>
               </div>
 
@@ -609,86 +594,98 @@ export function AdminMobilePage() {
           )}
 
           {tab === 'lainnya' && (
-            <section aria-label="Menu lainnya" className="flex flex-col gap-3">
-              <div className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+            <div className="flex flex-col gap-3.5">
+              {/* Prominent Desktop Portal Entry Card */}
+              <section
+                aria-label="Akses Portal Desktop"
+                className="flex flex-col gap-3 rounded-md border border-primary-hover bg-on-secondary p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h2 className="text-[0.875rem] font-semibold text-on-primary">Portal Desktop Tata Usaha</h2>
+                    <p className="text-[0.75rem] leading-[1.45] text-outline">
+                      Kelola rekap penuh, export Excel/PDF, kenaikan kelas &amp; master data.
+                    </p>
+                  </div>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-muted/50 bg-primary text-on-primary">
+                    <Monitor className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                </div>
+
                 <Link
                   to="/"
-                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
+                  className="press-scale inline-flex h-9 w-full items-center justify-center rounded-sm bg-surface-card px-3 text-[0.75rem] font-semibold text-on-surface hover:bg-surface-muted"
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Monitor className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Portal Desktop Tata Usaha
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
+                  Masuk Portal Desktop
                 </Link>
-                <Link
-                  to="/rekonsiliasi"
-                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <ClipboardCheck className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Rekonsiliasi Kas
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/setor-bank"
-                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Landmark className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Setor ke Bank
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/siswa"
-                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <GraduationCap className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Kelola Data Siswa
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/wali-kelas-list"
-                  className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <IdCard className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Kelola Wali Kelas
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  className="flex w-full items-center justify-between px-3.5 py-3 text-start text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Download className="h-4 w-4 text-muted" aria-hidden="true" />
-                    Export Transaksi (CSV)
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetDemoData()
-                    setTxPage(1)
-                    setAuditPage(1)
-                    notify({ message: 'Data simulasi dikembalikan ke awal', tone: 'info' })
-                  }}
-                  className="flex w-full items-center justify-between px-3.5 py-3 text-start text-[0.8125rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle/40"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    Reset Data Demo
-                  </span>
-                </button>
+              </section>
+
+              {ADMIN_MOBILE_MORE_GROUPS.map((group) => (
+                <div key={group.title} className="flex flex-col gap-1.5">
+                  <h2 className="px-1 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted">
+                    {group.title}
+                  </h2>
+                  <ul className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+                    {group.items.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <li key={item.to}>
+                          <Link
+                            to={item.to}
+                            className="flex items-center justify-between px-3.5 py-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Icon className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                              {item.label}
+                            </span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ))}
+
+              <div className="flex flex-col gap-1.5">
+                <h2 className="px-1 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted">
+                  SISTEM
+                </h2>
+                <ul className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+                  <li>
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={handleExportExcel}
+                      className="flex w-full items-center justify-between px-3.5 py-3 text-start text-[0.8125rem] font-medium text-on-surface hover:bg-surface disabled:cursor-wait disabled:opacity-65"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {exporting ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted" aria-hidden="true" />
+                        ) : (
+                          <Download className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                        {exporting ? 'Menyiapkan Excel…' : 'Export Transaksi (Excel)'}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center justify-between px-3.5 py-3 text-start text-[0.8125rem] font-medium text-on-withdrawal-subtle transition-colors hover:bg-withdrawal-subtle"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        Keluar dari Akun
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </li>
+                </ul>
               </div>
-            </section>
+            </div>
           )}
         </main>
 
@@ -697,14 +694,15 @@ export function AdminMobilePage() {
           aria-label="Navigasi Admin TU"
           className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-outline bg-surface-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         >
-          {(
-            [
-              { id: 'beranda', label: 'Beranda', icon: Home },
-              { id: 'transaksi', label: 'Transaksi', icon: ReceiptText },
-              { id: 'log-edit', label: 'Log Edit', icon: History, badge: unreadAuditCount },
-              { id: 'lainnya', label: 'Lainnya', icon: LayoutGrid },
-            ] as const
-          ).map((item) => {
+          {[
+            ...ADMIN_MOBILE_PRIMARY_ITEMS.map((item) => ({
+              id: item.mobileTabId,
+              label: item.shortLabel ?? item.label,
+              icon: item.icon,
+              badge: item.hasAuditBadge ? unreadAuditCount : 0,
+            })),
+            { id: 'lainnya' as const, label: 'Lainnya', icon: LayoutGrid, badge: 0 },
+          ].map((item) => {
             const Icon = item.icon
             const active = tab === item.id
             return (
@@ -719,7 +717,7 @@ export function AdminMobilePage() {
               >
                 <span className="relative">
                   <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-                  {'badge' in item && item.badge > 0 && (
+                  {item.badge > 0 && (
                     <span className="absolute -top-1 -right-2 inline-flex h-3.5 min-w-[0.875rem] items-center justify-center rounded-full bg-audit px-1 text-[0.625rem] font-bold leading-none text-on-primary tabular-nums">
                       {item.badge}
                     </span>

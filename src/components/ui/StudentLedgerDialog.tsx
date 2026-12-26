@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpDown, BookOpen, Download, Printer, X } from 'lucide-react'
+import { ArrowUpDown, BookOpen, Download, Loader2, Printer, X } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { CashStatusBadge } from '@/components/ui/StatusBadge'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
+import { exportStudentLedgerWorkbook } from '@/lib/excelExport'
 import {
-  exportToCsv,
   formatDateKeyShort,
   formatMonthKey,
   formatRupiah,
@@ -43,6 +43,7 @@ export function StudentLedgerDialog({
   const [typeFilter, setTypeFilter] = useState<'Semua' | 'Setor' | 'Tarik'>('Semua')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (student) {
@@ -158,27 +159,24 @@ export function StudentLedgerDialog({
     safePage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleExportCsv = () => {
-    if (!liveStudent) return
-    exportToCsv(
-      `buku-tabungan-${liveStudent.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`,
-      ['Tanggal', 'No Struk', 'Keterangan', 'Setor (Rp)', 'Tarik (Rp)', 'Saldo Berjalan (Rp)', 'Penginput', 'Status'],
-      ledgerData.chronological.map((r) => [
-        formatDateKeyShort(r.dateKey),
-        r.tx.receiptNo,
-        r.tx.note ?? (r.tx.type === 'Setor' ? 'Setoran tunai' : 'Penarikan dana'),
-        r.tx.type === 'Setor' ? r.tx.amount : 0,
-        r.tx.type === 'Tarik' ? r.tx.amount : 0,
-        r.runningBalance,
-        `${r.tx.actorName} (${r.tx.actorRole})`,
-        r.tx.status,
-      ]),
-    )
-    notify({
-      message: 'Buku tabungan berhasil diekspor (CSV)',
-      description: `${liveStudent.name} — ${ledgerData.chronological.length} transaksi.`,
-      tone: 'success',
-    })
+  const handleExportExcel = async () => {
+    if (!liveStudent || exporting) return
+    setExporting(true)
+    try {
+      const res = await exportStudentLedgerWorkbook(liveStudent, state)
+      notify({
+        message: 'Buku tabungan berhasil diekspor (Excel)',
+        description: `${liveStudent.name} — ${res.txCount} transaksi (${res.filename}).`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal mengekspor buku tabungan',
+        tone: 'error',
+      })
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -213,11 +211,19 @@ export function StudentLedgerDialog({
             <div className="no-print flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
-                onClick={handleExportCsv}
-                className="press-scale inline-flex h-8 items-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                disabled={exporting}
+                onClick={handleExportExcel}
+                aria-label="Export Excel buku tabungan"
+                className="press-scale inline-flex h-8 items-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Export CSV</span>
+                {exporting ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span className="hidden whitespace-nowrap sm:inline">
+                  {exporting ? 'Menyiapkan…' : 'Export Excel'}
+                </span>
               </button>
               <button
                 type="button"
@@ -242,31 +248,31 @@ export function StudentLedgerDialog({
           <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
             {/* Summary Cards */}
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="rounded-md border border-outline bg-surface p-3">
+              <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Saldo Akhir</p>
                 <p
-                  className={`mt-0.5 text-[1rem] font-bold tabular-nums sm:text-[1.125rem] ${
+                  className={`whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] tabular-nums sm:text-[1.0625rem] ${
                     liveStudent.balance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'
                   }`}
                 >
                   {formatRupiah(liveStudent.balance)}
                 </p>
               </div>
-              <div className="rounded-md border border-outline bg-surface p-3">
+              <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Saldo Awal</p>
-                <p className="mt-0.5 text-[1rem] font-bold text-on-surface tabular-nums sm:text-[1.125rem]">
+                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-surface tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(ledgerData.openingBalance)}
                 </p>
               </div>
-              <div className="rounded-md border border-outline bg-surface p-3">
+              <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Setoran Berjalan</p>
-                <p className="mt-0.5 text-[1rem] font-bold text-on-deposit-subtle tabular-nums sm:text-[1.125rem]">
+                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-deposit-subtle tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(ledgerData.periodDeposits, { signed: true })}
                 </p>
               </div>
-              <div className="rounded-md border border-outline bg-surface p-3">
+              <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Total Penarikan</p>
-                <p className="mt-0.5 text-[1rem] font-bold text-on-withdrawal-subtle tabular-nums sm:text-[1.125rem]">
+                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-withdrawal-subtle tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(-ledgerData.totalWithdrawals, { signed: true })}
                 </p>
               </div>
@@ -401,20 +407,20 @@ export function StudentLedgerDialog({
                 ) : (
                   <table className="responsive-table responsive-table--stackable">
                     <thead>
-                      <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
-                        <th scope="col" className="px-3.5 py-2 text-start font-medium">Tanggal</th>
+                      <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+                        <th scope="col" className="whitespace-nowrap px-3.5 py-2 text-start font-medium">Tanggal</th>
                         <th scope="col" className="px-3.5 py-2 text-start font-medium">Keterangan</th>
-                        <th scope="col" className="px-3.5 py-2 text-end font-medium">Setor</th>
-                        <th scope="col" className="px-3.5 py-2 text-end font-medium">Tarik</th>
-                        <th scope="col" className="px-3.5 py-2 text-end font-medium">Saldo Berjalan</th>
+                        <th scope="col" className="whitespace-nowrap px-3.5 py-2 text-end font-medium">Setor</th>
+                        <th scope="col" className="whitespace-nowrap px-3.5 py-2 text-end font-medium">Tarik</th>
+                        <th scope="col" className="whitespace-nowrap px-3.5 py-2 text-end font-medium">Saldo Berjalan</th>
                         {onPrintReceipt && (
-                          <th scope="col" className="no-print px-3.5 py-2 text-end font-medium">Struk</th>
+                          <th scope="col" className="no-print whitespace-nowrap px-3.5 py-2 text-end font-medium">Struk</th>
                         )}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-outline">
+                    <tbody>
                       {pagedRows.map((row) => (
-                        <tr key={row.tx.id} className="hover:bg-surface">
+                        <tr key={row.tx.id}>
                           <td
                             data-label="Tanggal"
                             className="whitespace-nowrap px-3.5 py-2 text-[0.75rem] tabular-nums"

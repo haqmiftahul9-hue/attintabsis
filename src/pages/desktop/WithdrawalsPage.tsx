@@ -250,6 +250,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
           <TransactionTable
             title="Riwayat Penarikan Dana"
             defaultType="Tarik"
+            compact
             onEdit={(tx) => setEditingTx(tx)}
             onPrintReceipt={onPrintReceipt}
           />

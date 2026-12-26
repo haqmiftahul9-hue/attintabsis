@@ -189,24 +189,3 @@ export function getInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
-export function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]): void {
-  const escapeCell = (value: string | number) => {
-    const str = String(value)
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes(';')) {
-      return `"${str.replace(/"/g, '""')}"`
-    }
-    return str
-  }
-
-  const lines = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))]
-  // UTF-8 BOM ensures Excel opens Indonesian characters & columns cleanly
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}

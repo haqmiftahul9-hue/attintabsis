@@ -22,7 +22,7 @@ export function AuditLogPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
-            Log Aktivitas &amp; Edit
+            Log Edit &amp; Audit
           </h1>
           <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
             Jejak audit permanen untuk setiap koreksi dan penghapusan transaksi oleh Wali Kelas maupun Admin TU.
@@ -71,20 +71,20 @@ export function AuditLogPage() {
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {isDelete ? (
-                        <span className="inline-flex items-center gap-1 rounded-xs bg-withdrawal-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-withdrawal-subtle">
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          <span>{log.acknowledged ? 'Hapus • Ditinjau' : 'Transaksi Dihapus'}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xs bg-withdrawal-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-withdrawal-subtle">
+                          <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{log.acknowledged ? 'Hapus · Ditinjau' : 'Transaksi Dihapus'}</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle">
-                          <PencilLine className="h-3 w-3" aria-hidden="true" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle">
+                          <PencilLine className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{log.acknowledged ? 'Ditinjau' : 'Perlu Tinjauan'}</span>
                         </span>
                       )}
                       <span className="text-[0.8125rem] font-semibold text-on-surface">
                         {log.actorName} ({log.actorRole})
                       </span>
-                      <span className="rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] text-on-surface-muted">
+                      <span className="class-badge">
                         Kelas {log.className}
                       </span>
                     </div>

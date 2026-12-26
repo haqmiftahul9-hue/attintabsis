@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Check } from 'lucide-react'
+import { CheckCircle2, Check, ClipboardCheck, Clock } from 'lucide-react'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
@@ -98,29 +98,44 @@ export function ReconciliationPage() {
         )}
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <article className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] font-medium text-on-surface-muted">Belum Diverifikasi</p>
-          <p className="mt-1 text-[1.5rem] font-bold tracking-[-0.025em] text-on-audit-subtle tabular-nums">
+      <section aria-label="Ringkasan rekonsiliasi" className="kpi-grid--3">
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Belum Diverifikasi
+            </h2>
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-on-audit-subtle" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-audit-subtle">
             {formatRupiah(pendingCashAmount)}
           </p>
-          <p className="mt-1 text-[0.75rem] text-on-surface-muted tabular-nums">
+          <p className="kpi-card__meta text-on-surface-muted tabular-nums">
             {pendingTransactions.length} setoran dari {totalPendingClasses} kelas
           </p>
         </article>
-        <article className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] font-medium text-on-surface-muted">Kas Fisik Diterima (Hari Ini)</p>
-          <p className="mt-1 text-[1.5rem] font-bold tracking-[-0.025em] text-on-deposit-subtle tabular-nums">
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Kas Fisik Diterima (Hari Ini)
+            </h2>
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-deposit-subtle">
             {formatRupiah(verifiedTodayTotal)}
           </p>
-          <p className="mt-1 text-[0.75rem] text-on-surface-muted">Siap masuk buku kas utama</p>
+          <p className="kpi-card__meta text-on-surface-muted">Siap masuk buku kas utama</p>
         </article>
-        <article className="rounded-md border border-outline bg-surface-card p-4">
-          <p className="text-[0.75rem] font-medium text-on-surface-muted">Status Harian</p>
-          <p className="mt-1 text-[1.125rem] font-semibold text-on-surface">
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Status Harian
+            </h2>
+            <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-[1.125rem] font-semibold tracking-[-0.015em] text-on-surface">
             {pendingTransactions.length === 0 ? 'Rekonsiliasi Selesai' : 'Menunggu Serah Terima'}
           </p>
-          <p className="mt-1 text-[0.75rem] text-on-surface-muted">
+          <p className="kpi-card__meta text-on-surface-muted">
             {pendingTransactions.length === 0
               ? 'Seluruh setoran hari ini sudah cocok dengan kas fisik.'
               : 'Pastikan nominal fisik sesuai sebelum menekan Terima.'}

@@ -1,11 +1,25 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Download, Landmark, PencilLine, Plus, Search, Trash2, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowDownUp,
+  Download,
+  Landmark,
+  Loader2,
+  PencilLine,
+  Plus,
+  Scale,
+  Search,
+  Trash2,
+  Wallet,
+  X,
+} from 'lucide-react'
 import { BankDepositFormDialog } from '@/components/ui/BankDepositFormDialog'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
-import { exportToCsv, formatDateKeyShort, formatMonthKey, formatRupiah, getTransactionDateKey } from '@/lib/format'
+import { exportBankDepositsWorkbook } from '@/lib/excelExport'
+import { formatDateKeyShort, formatMonthKey, formatRupiah, getTransactionDateKey } from '@/lib/format'
 import type { BankDeposit } from '@/types/savings'
 
 export function BankDepositsPage() {
@@ -23,6 +37,7 @@ export function BankDepositsPage() {
     defaultAmount?: number
   }>({ open: false, mode: 'create', deposit: null })
   const [deletingDeposit, setDeletingDeposit] = useState<BankDeposit | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   const monthlyReconciliation = useMemo(() => {
     const map = new Map<
@@ -115,29 +130,24 @@ export function BankDepositsPage() {
     safePage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleExportCsv = () => {
-    exportToCsv(
-      `rekap-setor-bank-${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        'Bulan',
-        'Setoran Siswa (Rp)',
-        'Penarikan Siswa (Rp)',
-        'Arus Bersih Kas (Rp)',
-        'Sudah Disetor ke Bank (Rp)',
-        'Selisih Belum Disetor (Rp)',
-        'Jumlah Transaksi Bank',
-      ],
-      monthlyReconciliation.map((r) => [
-        formatMonthKey(r.monthKey, { annotateOpening: true }),
-        r.studentDeposits,
-        r.studentWithdrawals,
-        r.netCash,
-        r.bankDeposited,
-        r.diff,
-        r.bankDepositCount,
-      ]),
-    )
-    notify({ message: 'Rekap setoran bank berhasil diekspor (CSV)', tone: 'success' })
+  const handleExportExcel = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const res = await exportBankDepositsWorkbook(state)
+      notify({
+        message: 'Rekap setor bank berhasil diekspor (Excel)',
+        description: `${res.filename} (2 sheet: Rekap Bulanan & Riwayat).`,
+        tone: 'success',
+      })
+    } catch {
+      notify({
+        message: 'Gagal mengekspor Excel setor bank',
+        tone: 'error',
+      })
+    } finally {
+      setExporting(false)
+    }
   }
 
   const handleConfirmDelete = () => {
@@ -170,11 +180,16 @@ export function BankDepositsPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={handleExportCsv}
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted"
+            disabled={exporting}
+            onClick={handleExportExcel}
+            className="press-scale inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export CSV
+            {exporting ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            {exporting ? 'Menyiapkan…' : 'Export Excel'}
           </button>
           <button
             type="button"
@@ -193,73 +208,83 @@ export function BankDepositsPage() {
         </div>
       </header>
 
-      {/* Summary KPIs */}
-      <section aria-label="Ringkasan setoran ke bank" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="flex h-full flex-col justify-between gap-2 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Total Disetor ke Bank</h2>
-            <Landmark className="h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
+      {/* Summary KPIs — Subgrid aligns headers, numbers, and footnotes precisely */}
+      <section aria-label="Ringkasan setoran ke bank" className="kpi-grid">
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Total Disetor ke Bank
+            </h2>
+            <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
           </header>
-          <div>
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-deposit-subtle tabular-nums">
-              {formatRupiah(totalBankDeposited)}
-            </p>
-            <p className="mt-1 text-[0.75rem] text-muted tabular-nums">
-              {state.bankDeposits.length} kali penyetoran tercatat
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-deposit-subtle">
+            {formatRupiah(totalBankDeposited)}
+          </p>
+          <p className="kpi-card__meta text-muted tabular-nums">
+            {state.bankDeposits.length} kali penyetoran tercatat
+          </p>
         </article>
 
-        <article className="flex h-full flex-col justify-between gap-2 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Arus Bersih Periode Berjalan</h2>
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Arus Bersih Berjalan
+            </h2>
+            <ArrowDownUp className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </header>
-          <div>
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
-              {formatRupiah(runningSummary.activePeriodNet)}
-            </p>
-            <p className="mt-1 text-[0.75rem] text-muted tabular-nums">
-              Agu 2026 – sekarang (di luar saldo awal)
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-surface">
+            {formatRupiah(runningSummary.activePeriodNet)}
+          </p>
+          <p className="kpi-card__meta text-muted tabular-nums">
+            Agu 2026–kini (di luar saldo awal)
+          </p>
         </article>
 
-        <article className="flex h-full flex-col justify-between gap-2 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Selisih Kas vs Bank</h2>
-          </header>
-          <div>
-            <p
-              className={`text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] tabular-nums ${
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Selisih Kas vs Bank
+            </h2>
+            <Scale
+              className={`mt-0.5 h-4 w-4 shrink-0 ${
                 runningSummary.diffActiveVsBank > 0
                   ? 'text-on-audit-subtle'
                   : 'text-on-deposit-subtle'
               }`}
-            >
-              {formatRupiah(runningSummary.diffActiveVsBank)}
-            </p>
-            <p className="mt-1 text-[0.75rem] text-muted">
-              {runningSummary.diffActiveVsBank > 0
-                ? 'Arus kas berjalan belum seluruhnya disetor'
-                : runningSummary.diffActiveVsBank === 0
-                  ? 'Sesuai dengan arus kas berjalan'
-                  : 'Termasuk penyetoran saldo awal / lebih setor'}
-            </p>
-          </div>
+              aria-hidden="true"
+            />
+          </header>
+          <p
+            className={`kpi-card__value ${
+              runningSummary.diffActiveVsBank > 0
+                ? 'text-on-audit-subtle'
+                : 'text-on-deposit-subtle'
+            }`}
+          >
+            {formatRupiah(runningSummary.diffActiveVsBank)}
+          </p>
+          <p className="kpi-card__meta text-muted">
+            {runningSummary.diffActiveVsBank > 0
+              ? 'Kas berjalan belum semua disetor'
+              : runningSummary.diffActiveVsBank === 0
+                ? 'Sesuai arus kas berjalan'
+                : 'Termasuk saldo awal / lebih setor'}
+          </p>
         </article>
 
-        <article className="flex h-full flex-col justify-between gap-2 rounded-md border border-outline bg-surface-card p-4">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[0.75rem] font-medium text-on-surface-muted">Total Saldo Aktif Siswa</h2>
+        <article className="kpi-card">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">
+              Total Saldo Aktif Siswa
+            </h2>
+            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           </header>
-          <div>
-            <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
-              {formatRupiah(totalSchoolBalance)}
-            </p>
-            <p className="mt-1 text-[0.75rem] text-muted tabular-nums">
-              Termasuk saldo awal {formatRupiah(runningSummary.openingTotal)}
-            </p>
-          </div>
+          <p className="kpi-card__value text-on-surface">
+            {formatRupiah(totalSchoolBalance)}
+          </p>
+          <p className="kpi-card__meta text-muted tabular-nums">
+            Saldo awal {formatRupiah(runningSummary.openingTotal)}
+          </p>
         </article>
       </section>
 
@@ -279,72 +304,72 @@ export function BankDepositsPage() {
         <div tabIndex={0} role="region" aria-label="Rekap setoran bank per bulan" className="table-scroll-region">
           <table className="responsive-table responsive-table--stackable">
             <thead>
-              <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
-                <th scope="col" className="px-4 py-2.5 text-start font-medium">Bulan</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Setoran Siswa</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Penarikan Siswa</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Arus Bersih (Kas)</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Disetor ke Bank</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Status / Selisih</th>
-                <th scope="col" className="px-4 py-2.5 text-end font-medium">Aksi</th>
+              <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-start font-medium">Bulan</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Setoran Siswa</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Penarikan Siswa</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Arus Bersih</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Disetor Bank</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Status / Selisih</th>
+                <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline">
+            <tbody>
               {monthlyReconciliation.map((row) => {
                 const statusBadge =
                   row.bankDeposited === 0 && row.netCash > 0 ? (
-                    <span className="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle tabular-nums">
-                      Belum setor ({formatRupiah(row.diff)})
+                    <span className="inline-flex items-center whitespace-nowrap rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle tabular-nums">
+                      Belum setor
                     </span>
                   ) : row.diff === 0 ? (
-                    <span className="inline-flex items-center rounded-xs bg-deposit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-deposit-subtle">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-xs bg-deposit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-deposit-subtle">
                       Sesuai (Lunas)
                     </span>
                   ) : row.diff > 0 ? (
-                    <span className="inline-flex items-center rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle tabular-nums">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium text-on-audit-subtle tabular-nums">
                       Sisa {formatRupiah(row.diff)}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-xs bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface tabular-nums">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-xs bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface tabular-nums">
                       Lebih {formatRupiah(Math.abs(row.diff))}
                     </span>
                   )
 
                 return (
-                  <tr key={row.monthKey} className="hover:bg-surface">
-                    <td data-stack-hide-label="true" className="whitespace-nowrap px-4 py-2.5">
+                  <tr key={row.monthKey}>
+                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-3.5 py-2.5 ps-4">
                       <button
                         type="button"
                         onClick={() => {
                           setMonthFilter(row.monthKey)
                           setPage(1)
                         }}
-                        className="link-underline text-left text-[0.8125rem] font-semibold text-on-surface hover:underline"
+                        className="link-underline text-start text-[0.8125rem] font-semibold text-on-surface hover:underline"
                       >
                         {formatMonthKey(row.monthKey, { annotateOpening: true })}
                       </button>
                     </td>
-                    <td data-label="Setoran" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end text-[0.8125rem] font-medium text-on-deposit-subtle tabular-nums">
+                    <td data-label="Setoran" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-medium text-on-deposit-subtle tabular-nums">
                       {row.studentDeposits > 0 ? formatRupiah(row.studentDeposits, { signed: true }) : '—'}
                     </td>
-                    <td data-label="Penarikan" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end text-[0.8125rem] font-medium text-on-withdrawal-subtle tabular-nums">
+                    <td data-label="Penarikan" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-medium text-on-withdrawal-subtle tabular-nums">
                       {row.studentWithdrawals > 0 ? formatRupiah(-row.studentWithdrawals, { signed: true }) : '—'}
                     </td>
-                    <td data-label="Arus Bersih" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end text-[0.8125rem] font-semibold text-on-surface tabular-nums">
+                    <td data-label="Arus Bersih" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-semibold text-on-surface tabular-nums">
                       {formatRupiah(row.netCash)}
                     </td>
-                    <td data-label="Disetor Bank" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end text-[0.8125rem] font-bold text-on-surface tabular-nums">
-                      {row.bankDeposited > 0 ? formatRupiah(row.bankDeposited) : 'Rp 0'}
+                    <td data-label="Disetor Bank" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-bold text-on-surface tabular-nums">
+                      <span>{formatRupiah(row.bankDeposited)}</span>
                       {row.bankDepositCount > 0 && (
-                        <span className="ml-1 text-[0.75rem] font-normal text-muted">
-                          ({row.bankDepositCount}x)
+                        <span className="ms-1 text-[0.75rem] font-normal text-muted">
+                          ({row.bankDepositCount}×)
                         </span>
                       )}
                     </td>
-                    <td data-label="Status" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end">
+                    <td data-label="Status" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end">
                       {statusBadge}
                     </td>
-                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-4 py-2.5 text-end">
+                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end">
                       <button
                         type="button"
                         onClick={() =>
@@ -356,9 +381,9 @@ export function BankDepositsPage() {
                             defaultAmount: row.diff > 0 ? row.diff : undefined,
                           })
                         }
-                        className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2.5 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                        className="press-scale inline-flex h-7 items-center gap-1 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
                       >
-                        <Plus className="h-3 w-3" aria-hidden="true" />
+                        <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>Setor</span>
                       </button>
                     </td>
@@ -446,64 +471,64 @@ export function BankDepositsPage() {
           ) : (
             <table className="responsive-table responsive-table--stackable">
               <thead>
-                <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Tgl. Setor</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Untuk Bulan</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Bank / Bukti</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Penyetor &amp; Catatan</th>
-                  <th scope="col" className="px-4 py-2.5 text-end font-medium">Nominal Cash</th>
-                  <th scope="col" className="px-4 py-2.5 text-end font-medium">Aksi</th>
+                <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-start font-medium">Tgl. Setor</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">Untuk Bulan</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Bank / Bukti</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Penyetor &amp; Catatan</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Nominal Cash</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end font-medium">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline">
+              <tbody>
                 {pagedDeposits.map((bd) => (
-                  <tr key={bd.id} className="hover:bg-surface">
-                    <td data-label="Tgl. Setor" className="whitespace-nowrap px-4 py-2.5 text-[0.75rem] font-medium text-on-surface tabular-nums">
+                  <tr key={bd.id}>
+                    <td data-label="Tgl. Setor" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-[0.75rem] font-medium text-on-surface tabular-nums">
                       {formatDateKeyShort(bd.depositDate)}
                     </td>
-                    <td data-label="Bulan" className="whitespace-nowrap px-4 py-2.5">
-                      <span className="rounded-xs bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface">
+                    <td data-label="Bulan" className="whitespace-nowrap px-3.5 py-2.5">
+                      <span className="class-badge">
                         {formatMonthKey(bd.monthKey, { annotateOpening: true })}
                       </span>
                     </td>
-                    <td data-stack-hide-label="true" className="px-4 py-2.5 text-[0.8125rem]">
+                    <td data-stack-hide-label="true" className="px-3.5 py-2.5 text-[0.8125rem]">
                       <p className="font-semibold text-on-surface">{bd.bankName}</p>
                       {(bd.accountNumber || bd.referenceNo) && (
                         <p className="font-mono text-[0.75rem] text-muted tabular-nums">
                           {[bd.accountNumber, bd.referenceNo ? `Slip: ${bd.referenceNo}` : '']
                             .filter(Boolean)
-                            .join(' • ')}
+                            .join(' · ')}
                         </p>
                       )}
                     </td>
-                    <td data-label="Penyetor" className="px-4 py-2.5 text-[0.75rem] text-on-surface-muted">
+                    <td data-label="Penyetor" className="px-3.5 py-2.5 text-[0.75rem] text-on-surface-muted">
                       <p className="font-medium text-on-surface">{bd.actorName}</p>
                       {bd.note && <p className="text-muted">{bd.note}</p>}
                     </td>
-                    <td data-label="Nominal" data-stack-align="end" className="whitespace-nowrap px-4 py-2.5 text-end text-[0.875rem] font-bold text-on-deposit-subtle tabular-nums">
+                    <td data-label="Nominal" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5 text-end text-[0.875rem] font-bold text-on-deposit-subtle tabular-nums">
                       {formatRupiah(bd.amount)}
                     </td>
-                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-4 py-2.5 text-end">
+                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() =>
                             setFormState({ open: true, mode: 'edit', deposit: bd })
                           }
+                          title="Edit setoran bank"
                           aria-label={`Edit setor bank ${bd.bankName}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface"
                         >
-                          <PencilLine className="h-3 w-3" aria-hidden="true" />
-                          <span>Edit</span>
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingDeposit(bd)}
+                          title="Hapus setoran bank"
                           aria-label={`Hapus setor bank ${bd.bankName}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle"
                         >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          <span>Hapus</span>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>

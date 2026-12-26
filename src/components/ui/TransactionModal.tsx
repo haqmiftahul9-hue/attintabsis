@@ -181,7 +181,7 @@ export function TransactionModal({
           </fieldset>
 
           {/* Class + Student */}
-          <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
             <label className="flex flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Kelas</span>
               <select

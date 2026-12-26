@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Clock, PencilLine, Plus } from 'lucide-react'
 import { TransactionTable } from '@/components/ui/TransactionTable'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
 import { useSavings } from '@/context/SavingsContext'
@@ -48,31 +48,43 @@ export function TransactionsPage({ onOpenNewTx, onPrintReceipt }: TransactionsPa
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-md border border-outline bg-surface-card p-3.5">
-          <p className="text-[0.75rem] text-on-surface-muted">Masuk Hari Ini</p>
-          <p className="mt-1 text-[1.125rem] font-bold text-on-deposit-subtle tabular-nums">
+      <section aria-label="Ringkasan transaksi" className="kpi-grid--compact">
+        <article className="kpi-card--compact">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">Masuk Hari Ini</h2>
+            <ArrowDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0 text-on-deposit-subtle" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-deposit-subtle">
             {formatRupiah(todayDeposits, { signed: true })}
           </p>
-        </div>
-        <div className="rounded-md border border-outline bg-surface-card p-3.5">
-          <p className="text-[0.75rem] text-on-surface-muted">Keluar Hari Ini</p>
-          <p className="mt-1 text-[1.125rem] font-bold text-on-withdrawal-subtle tabular-nums">
+        </article>
+        <article className="kpi-card--compact">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">Keluar Hari Ini</h2>
+            <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-withdrawal-subtle">
             {formatRupiah(-todayWithdrawals, { signed: true })}
           </p>
-        </div>
-        <div className="rounded-md border border-outline bg-surface-card p-3.5">
-          <p className="text-[0.75rem] text-on-surface-muted">Menunggu Verifikasi</p>
-          <p className="mt-1 text-[1.125rem] font-bold text-on-surface tabular-nums">
+        </article>
+        <article className="kpi-card--compact">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">Menunggu Verifikasi</h2>
+            <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-surface">
             {pendingTransactions.length} transaksi
           </p>
-        </div>
-        <div className="rounded-md border border-outline bg-surface-card p-3.5">
-          <p className="text-[0.75rem] text-on-surface-muted">Riwayat Dikoreksi</p>
-          <p className="mt-1 text-[1.125rem] font-bold text-on-audit-subtle tabular-nums">
+        </article>
+        <article className="kpi-card--compact">
+          <header className="kpi-card__header">
+            <h2 className="text-[0.75rem] font-medium leading-[1.35] text-on-surface-muted">Riwayat Dikoreksi</h2>
+            <PencilLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-on-audit-subtle" aria-hidden="true" />
+          </header>
+          <p className="kpi-card__value text-on-audit-subtle">
             {editedCount} transaksi
           </p>
-        </div>
+        </article>
       </section>
 
       <TransactionTable

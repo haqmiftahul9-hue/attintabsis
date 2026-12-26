@@ -134,36 +134,35 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
           ) : (
             <table className="responsive-table responsive-table--stackable">
               <thead>
-                <tr className="border-b border-outline bg-surface text-[0.75rem] font-medium text-on-surface-muted">
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">NIS</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Nama Siswa</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Kelas</th>
-                  <th scope="col" className="px-4 py-2.5 text-start font-medium">Orang Tua / Wali</th>
-                  <th scope="col" className="px-4 py-2.5 text-end font-medium">Saldo</th>
-                  <th scope="col" className="px-4 py-2.5 text-end font-medium">Aksi</th>
+                <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-start font-medium">NIS</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Nama Siswa</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">Kelas</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Orang Tua / Wali</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Saldo</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end font-medium">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline">
+              <tbody>
                 {visible.map((s) => (
-                  <tr key={s.id} className="hover:bg-surface">
-                    <td data-label="NIS" className="px-4 py-2.5 font-mono text-[0.75rem] text-on-surface-muted tabular-nums">
+                  <tr key={s.id}>
+                    <td data-label="NIS" className="whitespace-nowrap px-3.5 py-2.5 ps-4 font-mono text-[0.75rem] text-on-surface-muted tabular-nums">
                       {s.nis}
                     </td>
-                    <td data-stack-hide-label="true" className="px-4 py-2.5 text-[0.8125rem] font-medium text-on-surface">
+                    <td data-stack-hide-label="true" className="min-w-[11rem] max-w-[19rem] px-3.5 py-2.5 text-[0.8125rem] font-medium text-on-surface">
                       <button
                         type="button"
+                        title={s.name}
                         onClick={() => setLedgerStudent(s)}
-                        className="link-underline text-start font-medium text-on-surface hover:underline"
+                        className="link-underline block w-fit max-w-full truncate text-start font-medium text-on-surface hover:underline"
                       >
                         {s.name}
                       </button>
                     </td>
-                    <td data-label="Kelas" className="px-4 py-2.5">
-                      <span className="rounded-xs bg-surface-muted px-1.5 py-0.5 font-mono text-[0.75rem] text-on-surface-muted">
-                        {s.className}
-                      </span>
+                    <td data-stack-hide-label="true" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5">
+                      <span className="class-badge">{s.className}</span>
                     </td>
-                    <td data-label="Wali" className="px-4 py-2.5 text-[0.75rem] text-on-surface-muted">
+                    <td data-label="Wali" className="whitespace-nowrap px-3.5 py-2.5 text-[0.75rem] text-on-surface-muted">
                       <span>{s.parentName}</span>
                       {s.parentPhone && s.parentPhone !== '-' && (
                         <span className="block font-mono text-[0.75rem] text-muted tabular-nums">
@@ -174,27 +173,27 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                     <td
                       data-label="Saldo"
                       data-stack-align="end"
-                      className={`px-4 py-2.5 text-end text-[0.8125rem] font-semibold tabular-nums ${
+                      className={`whitespace-nowrap px-3.5 py-2.5 text-end text-[0.8125rem] font-semibold tabular-nums ${
                         s.balance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'
                       }`}
                     >
                       {formatRupiah(s.balance)}
                     </td>
-                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-4 py-2.5 text-end">
-                      <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                    <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end">
+                      <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                         {s.active && (
                           <>
                             <button
                               type="button"
                               onClick={() => onOpenNewTx('Setor', s.id)}
-                              className="rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
+                              className="inline-flex h-7 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-deposit-subtle hover:border-deposit-border hover:bg-deposit-subtle"
                             >
                               Setor
                             </button>
                             <button
                               type="button"
                               onClick={() => onOpenNewTx('Tarik', s.id)}
-                              className="rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle"
+                              className="inline-flex h-7 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle"
                             >
                               Tarik
                             </button>
@@ -203,29 +202,29 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                         <button
                           type="button"
                           onClick={() => setLedgerStudent(s)}
+                          title="Lihat riwayat tabungan"
                           aria-label={`Lihat riwayat tabungan ${s.name}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface"
                         >
-                          <BookOpen className="h-3 w-3" aria-hidden="true" />
-                          <span>Riwayat</span>
+                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setFormState({ open: true, mode: 'edit', student: s })}
+                          title="Edit siswa"
                           aria-label={`Edit siswa ${s.name}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface"
                         >
-                          <PencilLine className="h-3 w-3" aria-hidden="true" />
-                          <span>Edit</span>
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingStudent(s)}
+                          title="Hapus siswa"
                           aria-label={`Hapus siswa ${s.name}`}
-                          className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:bg-withdrawal-subtle"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle"
                         >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          <span>Hapus</span>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>

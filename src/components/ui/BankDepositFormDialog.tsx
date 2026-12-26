@@ -142,7 +142,12 @@ export function BankDepositFormDialog({
   }
 
   return (
-    <NativeDialog open={open} onClose={onClose} labelledBy="bank-deposit-form-title">
+    <NativeDialog
+      open={open}
+      onClose={onClose}
+      labelledBy="bank-deposit-form-title"
+      className="dialog-modal w-[calc(100%-2rem)] max-w-lg"
+    >
       <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
         <header className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
@@ -215,23 +220,29 @@ export function BankDepositFormDialog({
                   </button>
                 )}
               </div>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums sm:grid-cols-4">
-                <div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 tabular-nums">
+                <div className="min-w-0">
                   <dt className="text-muted">Setor Siswa</dt>
-                  <dd className="font-semibold text-on-deposit-subtle">{formatRupiah(monthStats.studentDeposits)}</dd>
+                  <dd className="whitespace-nowrap font-semibold text-on-deposit-subtle">
+                    {formatRupiah(monthStats.studentDeposits)}
+                  </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-muted">Penarikan</dt>
-                  <dd className="font-semibold text-on-withdrawal-subtle">{formatRupiah(monthStats.studentWithdrawals)}</dd>
+                  <dd className="whitespace-nowrap font-semibold text-on-withdrawal-subtle">
+                    {formatRupiah(monthStats.studentWithdrawals)}
+                  </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-muted">Sudah ke Bank</dt>
-                  <dd className="font-semibold text-on-surface">{formatRupiah(monthStats.alreadyDeposited)}</dd>
+                  <dd className="whitespace-nowrap font-semibold text-on-surface">
+                    {formatRupiah(monthStats.alreadyDeposited)}
+                  </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-muted">Sisa Kas</dt>
                   <dd
-                    className={`font-semibold ${
+                    className={`whitespace-nowrap font-semibold ${
                       monthStats.remaining > 0 ? 'text-on-audit-subtle' : 'text-on-deposit-subtle'
                     }`}
                   >
