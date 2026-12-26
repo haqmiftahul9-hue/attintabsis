@@ -146,9 +146,9 @@ export function BankDepositFormDialog({
       open={open}
       onClose={onClose}
       labelledBy="bank-deposit-form-title"
-      className="dialog-modal w-[calc(100%-2rem)] max-w-lg"
+      className="dialog-modal w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)]"
     >
-      <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
         <header className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-outline bg-surface text-on-surface">
@@ -173,9 +173,9 @@ export function BankDepositFormDialog({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex flex-col gap-1">
+        <form onSubmit={handleSubmit} noValidate className="flex min-w-0 flex-col gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Bulan Tabungan</span>
               <input
                 type="month"
@@ -184,10 +184,10 @@ export function BankDepositFormDialog({
                   setMonthKey(e.target.value)
                   setError('')
                 }}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Tanggal Setor ke Bank</span>
               <input
                 type="date"
@@ -196,7 +196,7 @@ export function BankDepositFormDialog({
                   setDepositDate(e.target.value)
                   setError('')
                 }}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
           </div>
@@ -220,29 +220,29 @@ export function BankDepositFormDialog({
                   </button>
                 )}
               </div>
-              <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 tabular-nums">
+              <dl className="mt-2.5 grid grid-cols-1 gap-x-4 gap-y-2 tabular-nums min-[360px]:grid-cols-2">
                 <div className="min-w-0">
                   <dt className="text-muted">Setor Siswa</dt>
-                  <dd className="whitespace-nowrap font-semibold text-on-deposit-subtle">
+                  <dd className="break-words font-semibold text-on-deposit-subtle">
                     {formatRupiah(monthStats.studentDeposits)}
                   </dd>
                 </div>
                 <div className="min-w-0">
                   <dt className="text-muted">Penarikan</dt>
-                  <dd className="whitespace-nowrap font-semibold text-on-withdrawal-subtle">
+                  <dd className="break-words font-semibold text-on-withdrawal-subtle">
                     {formatRupiah(monthStats.studentWithdrawals)}
                   </dd>
                 </div>
                 <div className="min-w-0">
                   <dt className="text-muted">Sudah ke Bank</dt>
-                  <dd className="whitespace-nowrap font-semibold text-on-surface">
+                  <dd className="break-words font-semibold text-on-surface">
                     {formatRupiah(monthStats.alreadyDeposited)}
                   </dd>
                 </div>
                 <div className="min-w-0">
                   <dt className="text-muted">Sisa Kas</dt>
                   <dd
-                    className={`whitespace-nowrap font-semibold ${
+                    className={`break-words font-semibold ${
                       monthStats.remaining > 0 ? 'text-on-audit-subtle' : 'text-on-deposit-subtle'
                     }`}
                   >

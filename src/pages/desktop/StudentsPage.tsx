@@ -79,7 +79,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
               student: null,
             })
           }
-          className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+          className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Tambah Siswa
@@ -88,8 +88,8 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
 
       <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative flex h-8 w-full items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:w-64">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-64">
               <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <input
                 type="search"
@@ -99,7 +99,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                   setPage(1)
                 }}
                 placeholder="Cari nama, NIS, atau wali…"
-                className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+                className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
               />
             </label>
             <select
@@ -109,7 +109,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                 setClassFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium focus:border-primary focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
             >
               <option value="Semua">Semua Kelas Aktif</option>
               {state.classes.map((c) => (
@@ -135,8 +135,8 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
             <table className="responsive-table responsive-table--stackable">
               <thead>
                 <tr className="text-[0.75rem] font-medium text-on-surface-muted">
-                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 ps-4 text-start font-medium">NIS</th>
-                  <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Nama Siswa</th>
+                  <th scope="col" className="px-3.5 py-2.5 ps-4 text-start font-medium">Nama Siswa</th>
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">NIS</th>
                   <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-start font-medium">Kelas</th>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-medium">Orang Tua / Wali</th>
                   <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-end font-medium">Saldo</th>
@@ -146,10 +146,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
               <tbody>
                 {visible.map((s) => (
                   <tr key={s.id}>
-                    <td data-label="NIS" className="whitespace-nowrap px-3.5 py-2.5 ps-4 font-mono text-[0.75rem] text-on-surface-muted tabular-nums">
-                      {s.nis}
-                    </td>
-                    <td data-stack-hide-label="true" className="min-w-[11rem] max-w-[19rem] px-3.5 py-2.5 text-[0.8125rem] font-medium text-on-surface">
+                    <td data-stack-hide-label="true" data-stack-span="full" className="min-w-[11rem] max-w-[19rem] px-3.5 py-2.5 ps-4 text-[0.8125rem] font-medium text-on-surface">
                       <button
                         type="button"
                         title={s.name}
@@ -158,6 +155,9 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                       >
                         {s.name}
                       </button>
+                    </td>
+                    <td data-label="NIS" className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[0.75rem] text-on-surface-muted tabular-nums">
+                      {s.nis}
                     </td>
                     <td data-stack-hide-label="true" data-stack-align="end" className="whitespace-nowrap px-3.5 py-2.5">
                       <span className="class-badge">{s.className}</span>
@@ -180,20 +180,20 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                       {formatRupiah(s.balance)}
                     </td>
                     <td data-stack-hide-label="true" data-stack-span="full" className="whitespace-nowrap px-3.5 py-2.5 pe-4 text-end">
-                      <div className="inline-flex flex-nowrap items-center justify-end gap-1">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1 sm:flex-nowrap">
                         {s.active && (
                           <>
                             <button
                               type="button"
                               onClick={() => onOpenNewTx('Setor', s.id)}
-                              className="inline-flex h-7 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-deposit-subtle hover:border-deposit-border hover:bg-deposit-subtle"
+                              className="inline-flex h-8 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-deposit-subtle hover:border-deposit-border hover:bg-deposit-subtle sm:h-7"
                             >
                               Setor
                             </button>
                             <button
                               type="button"
                               onClick={() => onOpenNewTx('Tarik', s.id)}
-                              className="inline-flex h-7 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+                              className="inline-flex h-8 items-center rounded-xs border border-transparent px-2 text-[0.75rem] font-medium text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle sm:h-7"
                             >
                               Tarik
                             </button>
@@ -204,7 +204,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                           onClick={() => setLedgerStudent(s)}
                           title="Lihat riwayat tabungan"
                           aria-label={`Lihat riwayat tabungan ${s.name}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface sm:h-7 sm:w-7"
                         >
                           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -213,7 +213,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                           onClick={() => setFormState({ open: true, mode: 'edit', student: s })}
                           title="Edit siswa"
                           aria-label={`Edit siswa ${s.name}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-surface-muted hover:border-outline hover:bg-surface-muted hover:text-on-surface sm:h-7 sm:w-7"
                         >
                           <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -222,7 +222,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
                           onClick={() => setDeletingStudent(s)}
                           title="Hapus siswa"
                           aria-label={`Hapus siswa ${s.name}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle hover:border-withdrawal-border hover:bg-withdrawal-subtle sm:h-7 sm:w-7"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>

@@ -177,12 +177,12 @@ export function BankDepositsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <button
             type="button"
             disabled={exporting}
             onClick={handleExportExcel}
-            className="press-scale inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65"
+            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65 sm:flex-none"
           >
             {exporting ? (
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
@@ -200,9 +200,9 @@ export function BankDepositsPage() {
                 deposit: null,
               })
             }
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:flex-none"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Catat Setor Bank
           </button>
         </div>
@@ -407,8 +407,8 @@ export function BankDepositsPage() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative flex h-8 w-full items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:w-56">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-56">
               <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <input
                 type="search"
@@ -418,7 +418,7 @@ export function BankDepositsPage() {
                   setPage(1)
                 }}
                 placeholder="Cari bank, no. slip, catatan…"
-                className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+                className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
               />
             </label>
             <select
@@ -428,7 +428,7 @@ export function BankDepositsPage() {
                 setMonthFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium focus:border-primary focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
             >
               <option value="Semua">Semua Bulan</option>
               {monthlyReconciliation.map((r) => (
@@ -445,7 +445,7 @@ export function BankDepositsPage() {
                   setSearch('')
                   setPage(1)
                 }}
-                className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+                className="h-9 w-full rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface sm:h-8 sm:w-auto"
               >
                 Reset
               </button>
@@ -564,7 +564,7 @@ export function BankDepositsPage() {
         labelledBy="delete-bank-deposit-title"
       >
         {deletingDeposit && (
-          <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+          <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
             <header className="mb-3 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />

@@ -90,7 +90,7 @@ export function ReconciliationPage() {
                 tone: 'success',
               })
             }}
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+            className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:w-auto"
           >
             <Check className="h-4 w-4" aria-hidden="true" />
             Verifikasi Semua ({pendingTransactions.length})
@@ -180,7 +180,7 @@ export function ReconciliationPage() {
                         tone: 'success',
                       })
                     }}
-                    className="press-scale inline-flex h-8 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover"
+                    className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover sm:h-8 sm:w-auto"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     Verifikasi Kelas {group.className}
@@ -191,10 +191,10 @@ export function ReconciliationPage() {
                   {group.items.map((tx) => (
                     <div
                       key={tx.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      className="flex flex-col items-stretch justify-between gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-[0.8125rem] font-medium text-on-surface">
+                        <p className="break-words text-[0.8125rem] font-medium text-on-surface">
                           {tx.studentName}{' '}
                           <span className="font-mono text-[0.75rem] font-normal text-muted">{tx.studentNis}</span>
                           {tx.edited && (
@@ -203,12 +203,12 @@ export function ReconciliationPage() {
                             </span>
                           )}
                         </p>
-                        <p className="text-[0.75rem] text-on-surface-muted tabular-nums">
+                        <p className="break-words text-[0.75rem] text-on-surface-muted tabular-nums">
                           {formatDateKeyShort(getTransactionDateKey(tx))} | {formatTimeWib(tx.createdAt)} |{' '}
                           {tx.note ?? 'Setoran tunai'}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-3">
+                      <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:justify-end">
                         <span className="text-[0.875rem] font-bold text-on-deposit-subtle tabular-nums">
                           {formatRupiah(tx.amount, { signed: true })}
                         </span>
@@ -222,7 +222,7 @@ export function ReconciliationPage() {
                               tone: 'success',
                             })
                           }}
-                          className="rounded-sm border border-outline bg-surface-card px-2.5 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                          className="h-8 rounded-sm border border-outline bg-surface-card px-3 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted sm:h-auto sm:px-2.5 sm:py-1"
                         >
                           Terima
                         </button>

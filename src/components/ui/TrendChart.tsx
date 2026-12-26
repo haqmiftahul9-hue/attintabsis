@@ -45,7 +45,7 @@ export function TrendChart() {
   const totalWd = dataset.data.reduce((sum, d) => sum + d.withdrawal, 0)
 
   return (
-    <article className="flex h-full flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4">
+    <article className="flex h-full min-w-0 flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -109,13 +109,13 @@ export function TrendChart() {
         </div>
       </header>
 
-      {/* Interactive SVG grouped bar chart */}
-      <div className="relative w-full pt-1">
+      {/* Interactive SVG grouped bar chart (horizontally scrollable on narrow phones so labels stay readable) */}
+      <div className="relative w-full">
         {activePoint && (
           <div
             role="tooltip"
             style={{ left: `${tooltipLeftPct}%` }}
-            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 rounded-sm border border-outline-strong bg-surface-card px-2.5 py-1.5 text-[0.75rem] shadow-[var(--shadow-popover)]"
+            className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 rounded-sm border border-outline-strong bg-surface-card px-2.5 py-1.5 text-[0.75rem] shadow-[var(--shadow-popover)]"
           >
             <p className="font-semibold text-on-surface">{activePoint.label}</p>
             <p className="tabular-nums text-on-deposit-subtle">
@@ -127,14 +127,21 @@ export function TrendChart() {
           </div>
         )}
 
-        <svg
-          viewBox={`0 0 ${chartWidth} 204`}
-          className="h-auto w-full overflow-visible"
-          role="img"
-          aria-labelledby={titleId}
-          aria-describedby={`${titleId}-desc`}
-          onMouseLeave={() => setActiveIndex(null)}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Grafik tren setoran dan penarikan"
+          className="w-full overflow-x-auto overflow-y-hidden overscroll-x-contain"
         >
+          <div className="min-w-[30rem] sm:min-w-0">
+            <svg
+              viewBox={`0 0 ${chartWidth} 204`}
+              className="block h-auto w-full"
+              role="img"
+              aria-labelledby={titleId}
+              aria-describedby={`${titleId}-desc`}
+              onMouseLeave={() => setActiveIndex(null)}
+            >
           <desc id={`${titleId}-desc`}>
             Perbandingan setoran dan penarikan pada periode {dataset.subtitle}. Total setoran{' '}
             {formatRupiahShort(totalDep * 1_000_000)}, total penarikan {formatRupiahShort(totalWd * 1_000_000)}.
@@ -245,28 +252,32 @@ export function TrendChart() {
               </g>
             )
           })}
-        </svg>
+            </svg>
+          </div>
+        </div>
 
-        {/* Accessible screen-reader data table alternative */}
-        <table className="sr-only-clean">
-          <caption>Data {dataset.title} periode {dataset.subtitle}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Periode</th>
-              <th scope="col">Setoran</th>
-              <th scope="col">Penarikan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dataset.data.map((d) => (
-              <tr key={d.label}>
-                <td>{d.label}</td>
-                <td>{formatRupiahShort(d.deposit * 1_000_000)}</td>
-                <td>{formatRupiahShort(d.withdrawal * 1_000_000)}</td>
+        {/* Accessible screen-reader data table alternative (wrap table in sr-only div so CSS table min-width doesn't expand layout viewport) */}
+        <div className="sr-only-clean">
+          <table>
+            <caption>Data {dataset.title} periode {dataset.subtitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Periode</th>
+                <th scope="col">Setoran</th>
+                <th scope="col">Penarikan</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {dataset.data.map((d) => (
+                <tr key={d.label}>
+                  <td>{d.label}</td>
+                  <td>{formatRupiahShort(d.deposit * 1_000_000)}</td>
+                  <td>{formatRupiahShort(d.withdrawal * 1_000_000)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </article>
   )

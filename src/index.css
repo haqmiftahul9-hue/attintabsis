@@ -67,7 +67,7 @@
   --bg-card: var(--color-surface-card);
   --border-hairline: var(--color-outline);
   --focus-ring: #09090b;
-  --topbar-offset: 3.5rem;
+  --topbar-offset: calc(3.5rem + env(safe-area-inset-top, 0px));
 }
 
 @layer base {
@@ -89,6 +89,7 @@
     background-color: var(--bg-canvas);
     color: var(--color-on-surface);
     line-height: 1.45;
+    overflow-wrap: break-word;
   }
 
   @media (pointer: fine) {
@@ -127,6 +128,22 @@
   textarea,
   select {
     font-family: inherit;
+    max-inline-size: 100%;
+  }
+
+  input:not([type="checkbox"], [type="radio"]),
+  textarea,
+  select {
+    min-inline-size: 0;
+  }
+
+  /* Prevent mobile Safari/browser zoom on focus without disabling user zoom */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
   /* Native select dark-mode-safe colors on Windows */
@@ -179,11 +196,21 @@ dialog::backdrop {
   background-color: rgba(9, 9, 11, 0.42);
 }
 
+/* Modal variant stays inside mobile viewport with internal scrolling */
+dialog.dialog-modal:modal {
+  max-block-size: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* Bottom sheet variant anchors to viewport bottom */
 dialog.dialog-sheet:modal {
   margin: auto auto 0 auto;
   width: 100%;
-  max-width: 28rem;
+  max-width: min(28rem, 100%);
+  max-block-size: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Drawer variant anchors to viewport inline-start */
@@ -192,7 +219,8 @@ dialog.dialog-drawer:modal {
   margin-inline-end: auto;
   height: 100dvh;
   max-height: 100dvh;
-  width: min(17.5rem, 84vw);
+  width: min(17.5rem, 84dvw);
+  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -318,13 +346,19 @@ dialog.dialog-drawer:modal {
 
 .kpi-grid--compact {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 0.75rem;
   row-gap: 0;
   margin-block-end: -0.75rem;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 40rem) {
+  .kpi-grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80rem) {
   .kpi-grid--compact {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -340,7 +374,21 @@ dialog.dialog-drawer:modal {
 
 @media (min-width: 40rem) {
   .kpi-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-grid--3 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 64rem) {
+  .kpi-grid--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi-grid--3 > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -382,14 +430,15 @@ dialog.dialog-drawer:modal {
 }
 
 .kpi-card__value {
-  font-size: clamp(1.1875rem, 0.95rem + 0.35vw, 1.4375rem);
+  font-size: clamp(1.0625rem, 0.92rem + 0.4vw, 1.375rem);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  overflow-wrap: break-word;
   min-inline-size: 0;
 }
 
@@ -462,7 +511,7 @@ dialog.dialog-drawer:modal {
   }
 }
 
-@container (width < 42rem) {
+@container (width < 46rem) {
   .responsive-table--stackable,
   .responsive-table--stackable tbody,
   .responsive-table--stackable tr,
@@ -479,7 +528,7 @@ dialog.dialog-drawer:modal {
     padding: 0.875rem 1rem;
     border-bottom: 1px solid var(--color-outline);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
     gap: 0.375rem 0.75rem;
     align-items: center;
   }
@@ -492,7 +541,10 @@ dialog.dialog-drawer:modal {
     padding: 0 !important;
     border: 0 !important;
     text-align: start !important;
-    min-inline-size: 0;
+    min-inline-size: 0 !important;
+    max-inline-size: none !important;
+    white-space: normal !important;
+    overflow-wrap: break-word;
     background-color: transparent !important;
   }
 
@@ -511,6 +563,11 @@ dialog.dialog-drawer:modal {
     grid-column: 1 / -1;
   }
 
+  .responsive-table--stackable tbody td[data-stack-span="full"] > div {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
+
   .responsive-table--stackable tbody td[data-stack-align="end"] {
     justify-self: end;
     text-align: end !important;
@@ -525,6 +582,7 @@ dialog.dialog-drawer:modal {
 
   .responsive-table--stackable tbody td[data-stack-inline="true"] > div {
     display: inline-flex;
+    flex-wrap: wrap;
     flex-direction: row;
     align-items: center;
     gap: 0.375rem;

@@ -39,7 +39,7 @@ export function AuditLogPage() {
                 tone: 'success',
               })
             }}
-            className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted"
+            className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted sm:w-auto"
           >
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             Tandai Semua Ditinjau ({unreadAuditCount})
@@ -89,7 +89,7 @@ export function AuditLogPage() {
                       </span>
                     </div>
 
-                    <p className="text-[0.8125rem] text-on-surface">
+                    <p className="break-words text-[0.8125rem] text-on-surface">
                       Siswa: <strong>{log.studentName}</strong>{' '}
                       <span className="font-mono text-[0.75rem] text-muted">({log.studentNis})</span>
                       {' | '}No. Struk{' '}
@@ -132,7 +132,7 @@ export function AuditLogPage() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
+                  <div className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-3">
                     <span className="text-[0.75rem] text-muted tabular-nums">
                       {formatFullDateTime(log.createdAt)}
                     </span>

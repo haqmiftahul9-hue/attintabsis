@@ -124,7 +124,7 @@ export function StudentFormDialog({
 
   return (
     <NativeDialog open={open} onClose={onClose} labelledBy="student-form-title">
-      <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
         <header className="mb-4 flex items-start justify-between gap-2">
           <div>
             <h1 id="student-form-title" className="text-[1rem] font-semibold">
@@ -146,9 +146,9 @@ export function StudentFormDialog({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="flex flex-col gap-1">
+        <form onSubmit={handleSubmit} noValidate className="flex min-w-0 flex-col gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">NIS</span>
               <input
                 type="text"
@@ -159,16 +159,16 @@ export function StudentFormDialog({
                   setNis(e.target.value.replace(/\D/g, ''))
                   setFormError('')
                 }}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 font-mono text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 font-mono text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Kelas</span>
               <select
                 value={lockClass && defaultClassId && mode === 'create' ? defaultClassId : classId}
                 disabled={lockClass}
                 onChange={(e) => setClassId(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface-card px-2.5 text-base disabled:opacity-65 focus:border-primary focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base disabled:opacity-65 focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 {state.classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -179,7 +179,7 @@ export function StudentFormDialog({
             </label>
           </div>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-[0.75rem] font-medium">Nama Lengkap</span>
             <input
               type="text"
@@ -189,29 +189,29 @@ export function StudentFormDialog({
                 setName(e.target.value)
                 setFormError('')
               }}
-              className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="flex flex-col gap-1">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Orang Tua / Wali</span>
               <input
                 type="text"
                 placeholder="Nama wali…"
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">No. HP</span>
               <input
                 type="tel"
                 placeholder="0812-…"
                 value={parentPhone}
                 onChange={(e) => setParentPhone(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
           </div>

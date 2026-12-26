@@ -113,7 +113,7 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
           <TrendChart />
         </div>
 
-        <article className="flex h-full flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4 xl:col-span-4">
+        <article className="flex h-full min-w-0 flex-col justify-between gap-3 rounded-md border border-outline bg-surface-card p-4 xl:col-span-4">
           <header className="flex items-center justify-between gap-2 border-b border-outline pb-2.5">
             <h2 className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
               Pantauan Log Edit Terbaru

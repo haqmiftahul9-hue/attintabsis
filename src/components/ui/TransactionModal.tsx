@@ -134,7 +134,7 @@ export function TransactionModal({
 
   return (
     <NativeDialog open={open} onClose={onClose} labelledBy="tx-modal-title">
-      <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h1 id="tx-modal-title" className="text-[1rem] font-semibold tracking-[-0.015em]">
@@ -154,7 +154,7 @@ export function TransactionModal({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
+        <form onSubmit={handleSubmit} noValidate className="flex min-w-0 flex-col gap-3.5">
           {/* Type Switcher */}
           <fieldset className="flex flex-col gap-1.5">
             <legend className="text-[0.75rem] font-medium text-on-surface-muted">Jenis Transaksi</legend>
@@ -181,8 +181,8 @@ export function TransactionModal({
           </fieldset>
 
           {/* Class + Student */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
-            <label className="flex flex-col gap-1">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Kelas</span>
               <select
                 name="classFilter"
@@ -194,7 +194,7 @@ export function TransactionModal({
                   setStudentId(first?.id ?? '')
                   setError('')
                 }}
-                className="h-10 rounded-sm border border-outline bg-surface-card px-2.5 text-base focus:border-primary focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 <option value="Semua">Semua</option>
                 {state.classes.map((c) => (
@@ -215,7 +215,7 @@ export function TransactionModal({
                   setStudentId(e.target.value)
                   setError('')
                 }}
-                className="h-10 min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base disabled:opacity-60 focus:border-primary focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base disabled:opacity-60 focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 {filteredStudents.length === 0 ? (
                   <option value="">Tidak ada siswa aktif</option>
@@ -232,7 +232,7 @@ export function TransactionModal({
 
           {/* Current & Projected Balance */}
           {selectedStudent && (
-            <div className="flex items-center justify-between rounded-sm border border-outline bg-surface px-3 py-2 text-[0.75rem]">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm border border-outline bg-surface px-3 py-2 text-[0.75rem]">
               <span className="text-on-surface-muted">
                 Saldo saat ini:{' '}
                 <strong className="font-semibold text-on-surface tabular-nums">
@@ -304,8 +304,8 @@ export function TransactionModal({
           </label>
 
           {/* Date + Note */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex flex-col gap-1">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface">
                 <Calendar className="h-3 w-3 text-muted" aria-hidden="true" />
                 Tanggal Menabung
@@ -318,11 +318,11 @@ export function TransactionModal({
                 onChange={(e) => {
                   if (e.target.value) setTxDate(e.target.value)
                 }}
-                className="h-10 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">
                 Catatan <span className="font-normal text-muted">(opsional)</span>
               </span>
@@ -333,7 +333,7 @@ export function TransactionModal({
                 placeholder="Keperluan buku…"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="h-10 rounded-sm border border-outline bg-surface px-3 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface px-3 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
           </div>

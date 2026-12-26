@@ -17,8 +17,14 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
   const { state, recordTransaction } = useSavings()
   const { notify } = useToast()
 
-  const [classId, setClassId] = useState('6A')
-  const [studentId, setStudentId] = useState(() => state.students.find((s) => s.active && s.classId === '6A')?.id ?? '')
+  const defaultClassId = useMemo(
+    () => state.classes.find((c) => c.id === '6A')?.id ?? state.classes[0]?.id ?? '',
+    [state.classes],
+  )
+  const [classId, setClassId] = useState(defaultClassId)
+  const [studentId, setStudentId] = useState(
+    () => state.students.find((s) => s.active && s.classId === defaultClassId)?.id ?? '',
+  )
   const [amountRaw, setAmountRaw] = useState('')
   const [txDate, setTxDate] = useState(DEMO_TODAY)
   const [note, setNote] = useState('')
@@ -91,7 +97,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
         {/* Form Panel */}
         <section
           aria-labelledby="withdraw-form-title"
-          className="rounded-md border border-outline bg-surface-card p-4 xl:col-span-4"
+          className="min-w-0 rounded-md border border-outline bg-surface-card p-4 xl:col-span-4"
         >
           <h2 id="withdraw-form-title" className="text-[0.875rem] font-semibold text-on-surface">
             Formulir Penarikan
@@ -100,8 +106,8 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
             Khusus Admin Tata Usaha. Saldo siswa terpotong langsung setelah disimpan.
           </p>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-3.5">
-            <label className="flex flex-col gap-1">
+          <form onSubmit={handleSubmit} noValidate className="mt-4 flex min-w-0 flex-col gap-3.5">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Kelas</span>
               <select
                 value={classId}
@@ -112,7 +118,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
                   setStudentId(first?.id ?? '')
                   setError('')
                 }}
-                className="h-10 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.8125rem] focus:border-primary focus:outline-none"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 {state.classes.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -122,7 +128,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Siswa</span>
               <select
                 value={selectedStudent?.id ?? ''}
@@ -131,7 +137,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
                   setStudentId(e.target.value)
                   setError('')
                 }}
-                className="h-10 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.8125rem] disabled:opacity-60 focus:border-primary focus:outline-none"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base disabled:opacity-60 focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 {classStudents.length === 0 ? (
                   <option value="">Tidak ada siswa aktif</option>
@@ -146,17 +152,17 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
             </label>
 
             {selectedStudent && (
-              <div className="grid grid-cols-2 gap-2 rounded-sm border border-outline bg-surface p-3 text-[0.75rem]">
-                <div>
+              <div className="grid grid-cols-1 gap-2 rounded-sm border border-outline bg-surface p-3 text-[0.75rem] min-[360px]:grid-cols-2">
+                <div className="min-w-0">
                   <p className="text-muted">Saldo saat ini</p>
-                  <p className="mt-0.5 text-[0.875rem] font-bold text-on-surface tabular-nums">
+                  <p className="mt-0.5 break-words text-[0.875rem] font-bold text-on-surface tabular-nums">
                     {formatRupiah(selectedStudent.balance)}
                   </p>
                 </div>
-                <div className="border-l border-outline pl-2.5">
+                <div className="min-w-0 border-t border-outline pt-2 min-[360px]:border-t-0 min-[360px]:border-l min-[360px]:pt-0 min-[360px]:pl-2.5">
                   <p className="text-muted">Sisa setelah tarik</p>
                   <p
-                    className={`mt-0.5 text-[0.875rem] font-bold tabular-nums ${
+                    className={`mt-0.5 break-words text-[0.875rem] font-bold tabular-nums ${
                       remaining < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'
                     }`}
                   >
@@ -199,7 +205,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
               </div>
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface">
                 <Calendar className="h-3 w-3 text-muted" aria-hidden="true" />
                 Tanggal Penarikan
@@ -211,18 +217,18 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
                 onChange={(e) => {
                   if (e.target.value) setTxDate(e.target.value)
                 }}
-                className="h-10 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Keperluan / Keterangan</span>
               <input
                 type="text"
                 placeholder="Contoh: Pembayaran seragam sekolah…"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="h-10 rounded-sm border border-outline bg-surface px-3 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-10 w-full min-w-0 rounded-sm border border-outline bg-surface px-3 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
 

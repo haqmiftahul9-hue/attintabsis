@@ -177,9 +177,9 @@ export function TransactionTable({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {/* Search Input */}
-          <label className="relative flex h-8 w-full min-w-[11rem] flex-1 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary sm:max-w-[15rem]">
+          <label className="relative col-span-2 flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary sm:h-8 sm:w-auto sm:min-w-[11rem] sm:max-w-[15rem] sm:flex-1">
             <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             <input
               type="search"
@@ -203,7 +203,7 @@ export function TransactionTable({
               setClassFilter(e.target.value)
               setPage(1)
             }}
-            className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+            className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
           >
             <option value="Semua">Semua Kelas</option>
             {state.classes.map((c) => (
@@ -225,7 +225,7 @@ export function TransactionTable({
               }
               setPage(1)
             }}
-            className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+            className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
           >
             <option value="Semua">Semua Bulan</option>
             {availableMonths.map((ym) => (
@@ -248,7 +248,9 @@ export function TransactionTable({
               }
               setPage(1)
             }}
-            className="h-8 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none"
+            className={`h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem] ${
+              showStatusFilter ? '' : 'col-span-2 sm:col-span-1'
+            }`}
           />
 
           {showStatusFilter && (
@@ -259,7 +261,7 @@ export function TransactionTable({
                 setStatusFilter(e.target.value as 'Semua' | 'Diterima' | 'Menunggu')
                 setPage(1)
               }}
-              className="h-8 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface focus:border-primary focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
             >
               <option value="Semua">Semua Status</option>
               <option value="Diterima">Diterima</option>
@@ -271,7 +273,7 @@ export function TransactionTable({
           <div
             role="group"
             aria-label="Filter tipe transaksi"
-            className="inline-flex shrink-0 items-center rounded-md border border-outline bg-surface p-0.5 sm:ms-auto"
+            className="col-span-2 grid w-full grid-cols-4 items-center rounded-md border border-outline bg-surface p-0.5 sm:ms-auto sm:inline-flex sm:w-auto sm:shrink-0"
           >
             {FILTER_TYPES.map((t) => {
               const active = typeFilter === t
@@ -284,7 +286,7 @@ export function TransactionTable({
                     setTypeFilter(t)
                     setPage(1)
                   }}
-                  className={`rounded-xs px-2.5 py-1 text-[0.75rem] leading-[1.2] transition-colors ${
+                  className={`min-h-8 rounded-xs px-2 py-1 text-[0.75rem] leading-[1.2] whitespace-nowrap transition-colors sm:min-h-0 sm:px-2.5 ${
                     active
                       ? 'border border-outline bg-surface-card font-semibold text-on-surface'
                       : 'border border-transparent font-medium text-on-surface-muted hover:text-on-surface'
@@ -300,7 +302,7 @@ export function TransactionTable({
             <button
               type="button"
               onClick={resetFilters}
-              className="h-8 shrink-0 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+              className="col-span-2 h-9 w-full shrink-0 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface sm:h-8 sm:w-auto"
             >
               Reset
             </button>
@@ -469,7 +471,7 @@ export function TransactionTable({
                       data-stack-span="full"
                       className="whitespace-nowrap px-3 py-2.5 pe-4 text-end"
                     >
-                      <div className="inline-flex items-center justify-end gap-1">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1">
                         {tx.status === 'Menunggu' && (
                           <button
                             type="button"
@@ -481,7 +483,7 @@ export function TransactionTable({
                                 tone: 'success',
                               })
                             }}
-                            className="inline-flex h-7 items-center gap-1 rounded-xs border border-deposit-border bg-deposit-subtle px-2 text-[0.75rem] font-medium text-on-deposit-subtle transition-colors hover:bg-deposit-subtle/75"
+                            className="inline-flex h-8 items-center gap-1 rounded-xs border border-deposit-border bg-deposit-subtle px-2.5 text-[0.75rem] font-medium text-on-deposit-subtle transition-colors hover:bg-deposit-subtle/75 sm:h-7 sm:px-2"
                           >
                             <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
                             <span>Terima</span>
@@ -492,7 +494,7 @@ export function TransactionTable({
                           onClick={() => onEdit(tx)}
                           title="Edit transaksi"
                           aria-label={`Edit transaksi ${tx.studentName}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface sm:h-7 sm:w-7"
                         >
                           <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -501,7 +503,7 @@ export function TransactionTable({
                           onClick={() => onPrintReceipt(tx)}
                           title="Cetak struk"
                           aria-label={`Cetak struk ${tx.studentName}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-surface-muted transition-colors hover:border-outline hover:bg-surface-muted hover:text-on-surface sm:h-7 sm:w-7"
                         >
                           <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -510,7 +512,7 @@ export function TransactionTable({
                           onClick={() => setDeletingTx(tx)}
                           title="Hapus transaksi"
                           aria-label={`Hapus transaksi ${tx.studentName}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xs border border-transparent text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle sm:h-7 sm:w-7"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>

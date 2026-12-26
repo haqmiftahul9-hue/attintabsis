@@ -115,7 +115,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
   }
 
   const renderSidebarContent = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col justify-between bg-surface-card">
+    <div className="flex min-h-full flex-col justify-between bg-surface-card">
       <div>
         {/* Brand Header */}
         <div className="flex h-[var(--spacing-topbar)] items-center justify-between gap-2 border-b border-outline px-4">
@@ -128,7 +128,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
               type="button"
               onClick={onNavigate}
               aria-label="Tutup menu navigasi"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-outline text-on-surface-muted hover:bg-surface-muted hover:text-on-surface"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -165,7 +165,9 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
                         end={item.to === '/'}
                         onClick={onNavigate}
                         className={({ isActive }) =>
-                          `flex items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-[0.8125rem] leading-[1.3] transition-colors ${
+                          `flex items-center justify-between gap-2 rounded-sm px-2.5 ${
+                            onNavigate ? 'min-h-10 py-2' : 'py-1.5'
+                          } text-[0.8125rem] leading-[1.3] transition-colors ${
                             isActive
                               ? 'bg-surface-muted font-semibold text-on-surface'
                               : 'font-medium text-on-surface-muted hover:bg-surface hover:text-on-surface'
@@ -243,7 +245,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
       </a>
 
       {/* Fixed Desktop Sidebar (>= lg) */}
-      <aside className="no-print sticky top-0 hidden h-dvh w-[var(--spacing-sidebar)] shrink-0 overflow-y-auto border-r border-outline lg:block">
+      <aside className="no-print sticky top-0 hidden h-dvh w-[13.5rem] shrink-0 overflow-y-auto border-r border-outline lg:block xl:w-[var(--spacing-sidebar)]">
         {renderSidebarContent()}
       </aside>
 
@@ -254,33 +256,33 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
         variant="drawer"
         ariaLabel="Navigasi Portal Desktop"
       >
-        <div className="h-dvh overflow-y-auto border-r border-outline bg-surface-card">
+        <div className="h-dvh overflow-y-auto overscroll-contain border-r border-outline bg-surface-card pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)]">
           {renderSidebarContent(() => setDrawerOpen(false))}
         </div>
       </NativeDialog>
 
       {/* Right Workspace Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Utility Bar (56px) */}
-        <header className="no-print sticky top-0 z-20 flex h-[var(--spacing-topbar)] shrink-0 items-center justify-between gap-3 border-b border-outline bg-surface-card px-4 lg:px-6">
-          {/* Left: Hamburger (mobile) + Breadcrumb */}
-          <div className="flex min-w-0 items-center gap-2.5">
+        {/* Sticky Top Utility Bar */}
+        <header className="no-print sticky top-0 z-20 flex min-h-[var(--spacing-topbar)] shrink-0 items-center justify-between gap-2 border-b border-outline bg-surface-card pt-[env(safe-area-inset-top,0px)] pb-0 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] sm:gap-3 sm:px-4 lg:px-5 xl:px-6">
+          {/* Left: Hamburger (mobile/tablet) + Breadcrumb */}
+          <div className="flex min-w-0 flex-1 items-center gap-2 py-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Buka menu navigasi"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted hover:bg-surface-muted hover:text-on-surface lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted hover:bg-surface-muted hover:text-on-surface lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[0.8125rem]">
               <Link
                 to="/"
-                className="hidden text-on-surface-muted transition-colors hover:text-on-surface sm:inline"
+                className="hidden shrink-0 text-on-surface-muted transition-colors hover:text-on-surface xl:inline"
               >
                 Portal Desktop
               </Link>
-              <span className="hidden text-muted sm:inline" aria-hidden="true">
+              <span className="hidden shrink-0 text-muted xl:inline" aria-hidden="true">
                 /
               </span>
               <span className="truncate font-semibold text-on-surface">{pageTitle}</span>
@@ -288,18 +290,18 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
           </div>
 
           {/* Right: Search Command Trigger + Actions */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 py-2 sm:gap-2">
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
               aria-label="Cari siswa, NIS, atau kelas (Ctrl+K)"
-              className="inline-flex h-8 items-center justify-between gap-2 rounded-sm border border-outline bg-surface px-2.5 text-[0.75rem] text-muted transition-colors hover:border-outline-strong hover:bg-surface-card hover:text-on-surface md:w-64 lg:w-72"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-sm border border-outline bg-surface px-2 text-[0.75rem] text-muted transition-colors hover:border-outline-strong hover:bg-surface-card hover:text-on-surface sm:h-8 sm:w-8 md:w-44 md:justify-between md:px-2.5 lg:w-48 xl:w-72"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="hidden truncate md:inline">Cari siswa, NIS, atau kelas…</span>
               </span>
-              <kbd className="hidden shrink-0 rounded-xs border border-outline bg-surface-card px-1.5 py-0.5 font-mono text-[0.75rem] leading-none text-on-surface-muted md:inline">
+              <kbd className="hidden shrink-0 rounded-xs border border-outline bg-surface-card px-1.5 py-0.5 font-mono text-[0.75rem] leading-none text-on-surface-muted xl:inline">
                 ⌘&nbsp;K
               </kbd>
             </button>
@@ -309,7 +311,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
               disabled={exporting}
               onClick={handleExportExcel}
               aria-label="Export Excel"
-              className="press-scale inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65 sm:px-3"
+              className="press-scale inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted disabled:cursor-wait disabled:opacity-65 sm:h-8 sm:w-auto sm:px-3"
             >
               {exporting ? (
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-on-surface-muted" aria-hidden="true" />
@@ -324,11 +326,11 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
             <button
               type="button"
               onClick={() => openNewTx('Tarik')}
-              className="press-scale inline-flex h-8 items-center justify-center gap-1.5 rounded-sm bg-primary px-2.5 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover sm:px-3"
+              className="press-scale inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-sm bg-primary px-2.5 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover sm:h-8 sm:gap-1.5 sm:px-3"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Penarikan Dana</span>
-              <span className="sm:hidden">Tarik</span>
+              <span className="hidden whitespace-nowrap sm:inline">Penarikan Dana</span>
+              <span className="whitespace-nowrap sm:hidden">Tarik</span>
             </button>
           </div>
         </header>
@@ -337,7 +339,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
         <main
           id="main-content"
           key={location.pathname}
-          className="view-enter mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 p-4 lg:p-6"
+          className="view-enter mx-auto flex w-full min-w-0 max-w-[1440px] flex-1 flex-col gap-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] sm:p-4 lg:p-5 xl:p-6"
         >
           {children({
             openNewTx,

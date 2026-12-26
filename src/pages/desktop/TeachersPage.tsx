@@ -110,7 +110,7 @@ export function TeachersPage() {
           onClick={() =>
             setFormState({ open: true, mode: 'create', schoolClass: null, teacher: null })
           }
-          className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+          className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Tambah Wali Kelas
@@ -119,7 +119,7 @@ export function TeachersPage() {
 
       <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
-          <label className="relative flex h-8 w-full items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:w-64">
+          <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-64">
             <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             <input
               type="search"
@@ -129,7 +129,7 @@ export function TeachersPage() {
                 setPage(1)
               }}
               placeholder="Cari nama wali atau kelas…"
-              className="w-full border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+              className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
             />
           </label>
           <span className="text-[0.75rem] text-on-surface-muted tabular-nums">
@@ -184,16 +184,16 @@ export function TeachersPage() {
                   </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 border-y border-outline py-3 text-[0.75rem]">
+                <dl className="grid grid-cols-1 gap-3 border-y border-outline py-3 text-[0.75rem] min-[340px]:grid-cols-2">
                   <div className="min-w-0">
                     <dt className="text-muted">Saldo Kelas</dt>
-                    <dd className="mt-0.5 whitespace-nowrap font-semibold text-on-surface tabular-nums">
+                    <dd className="mt-0.5 break-words font-semibold text-on-surface tabular-nums">
                       {formatRupiah(balance)}
                     </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted">Menabung Hari Ini</dt>
-                    <dd className="mt-0.5 whitespace-nowrap font-semibold text-on-surface tabular-nums">
+                    <dd className="mt-0.5 break-words font-semibold text-on-surface tabular-nums">
                       {savedToday} / {students.length} siswa
                     </dd>
                   </div>
@@ -207,7 +207,7 @@ export function TeachersPage() {
                   ) : (
                     <span className="text-[0.75rem] text-on-deposit-subtle">Kas tersinkron</span>
                   )}
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <Link
                       to={`/siswa?kelas=${encodeURIComponent(cls.id)}`}
                       className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
@@ -270,7 +270,7 @@ export function TeachersPage() {
         labelledBy="delete-teacher-title"
       >
         {confirmDelete && (
-          <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+          <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
             <header className="mb-3 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />

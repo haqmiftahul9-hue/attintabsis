@@ -149,10 +149,10 @@ export function EditTransactionSheet({
       {transaction && (
         <div
           style={dragOffset > 0 ? { transform: `translateY(${dragOffset}px)` } : undefined}
-          className={`flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto bg-surface-card text-on-surface shadow-[var(--shadow-overlay)] ${
+          className={`flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto overscroll-contain bg-surface-card text-on-surface shadow-[var(--shadow-overlay)] ${
             variant === 'sheet'
               ? 'rounded-t-[14px] border-t border-outline px-4 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
-              : 'rounded-lg border border-outline p-5'
+              : 'rounded-lg border border-outline p-4 sm:p-5'
           }`}
         >
           {/* Sheet Drag Handle */}
@@ -174,7 +174,7 @@ export function EditTransactionSheet({
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1
                 id="edit-sheet-title"
-                className="text-[1rem] font-semibold leading-[1.3] tracking-[-0.015em] text-on-surface"
+                className="break-words text-[1rem] font-semibold leading-[1.3] tracking-[-0.015em] text-on-surface"
               >
                 Edit {transaction.type === 'Setor' ? 'Setoran' : 'Penarikan'} {transaction.studentName}
               </h1>
@@ -232,8 +232,8 @@ export function EditTransactionSheet({
               </div>
             </label>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label className="flex min-w-0 flex-col gap-1">
                 <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-on-surface">
                   <Calendar className="h-3 w-3 text-muted" aria-hidden="true" />
                   Tanggal Menabung
@@ -247,11 +247,11 @@ export function EditTransactionSheet({
                     if (e.target.value) setTxDate(e.target.value)
                     if (error) setError('')
                   }}
-                  className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                  className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-[0.75rem] font-medium text-on-surface">Catatan</span>
                 <input
                   type="text"
@@ -262,7 +262,7 @@ export function EditTransactionSheet({
                     setNote(e.target.value)
                     if (error) setError('')
                   }}
-                  className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                  className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base text-on-surface placeholder:text-muted focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
                 />
               </label>
             </div>

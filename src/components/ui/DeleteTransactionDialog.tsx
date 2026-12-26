@@ -78,7 +78,7 @@ export function DeleteTransactionDialog({
       labelledBy="delete-tx-title"
     >
       {transaction && (
-        <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
           <header className="mb-3 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />
@@ -103,22 +103,22 @@ export function DeleteTransactionDialog({
 
           <div className="rounded-sm border border-outline bg-surface p-3 text-[0.75rem]">
             <dl className="space-y-1">
-              <div className="flex justify-between gap-2">
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
                 <dt className="text-muted">Siswa</dt>
-                <dd className="font-semibold text-on-surface">
+                <dd className="min-w-0 break-words text-end font-semibold text-on-surface">
                   {transaction.studentName} ({transaction.className})
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
                 <dt className="text-muted">Tanggal</dt>
-                <dd className="tabular-nums text-on-surface">
+                <dd className="text-end tabular-nums text-on-surface">
                   {formatDateKeyShort(getTransactionDateKey(transaction))}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
                 <dt className="text-muted">Jenis &amp; Nominal</dt>
                 <dd
-                  className={`font-semibold tabular-nums ${
+                  className={`text-end font-semibold tabular-nums ${
                     transaction.type === 'Setor' ? 'text-on-deposit-subtle' : 'text-on-withdrawal-subtle'
                   }`}
                 >
@@ -129,9 +129,9 @@ export function DeleteTransactionDialog({
                 </dd>
               </div>
               {student && projectedBalance !== null && (
-                <div className="flex justify-between gap-2 border-t border-outline pt-1.5">
+                <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 border-t border-outline pt-1.5">
                   <dt className="text-muted">Dampak Saldo</dt>
-                  <dd className={`font-semibold tabular-nums ${projectedBalance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'}`}>
+                  <dd className={`text-end font-semibold tabular-nums ${projectedBalance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'}`}>
                     {formatRupiah(student.balance)} → {formatRupiah(projectedBalance)}
                   </dd>
                 </div>

@@ -80,7 +80,7 @@ export function BatchPromotionPage() {
           type="button"
           disabled={totalAffected === 0}
           onClick={() => setConfirmOpen(true)}
-          className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-45 hover:bg-primary-hover"
+          className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-45 hover:bg-primary-hover sm:w-auto"
         >
           Proses Kenaikan ({totalAffected} Siswa)
         </button>
@@ -106,17 +106,17 @@ export function BatchPromotionPage() {
           {pagedPreview.map((row) => (
             <div
               key={row.classId}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              className="flex flex-col items-stretch gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-8 min-w-[8.75rem] shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-outline bg-surface px-3 font-sans text-[0.75rem] font-semibold text-on-surface">
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
+                <span className="inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-outline bg-surface px-3 font-sans text-[0.75rem] font-semibold text-on-surface sm:min-w-[8.75rem]">
                   {row.className}
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[0.8125rem] font-medium text-on-surface tabular-nums">
                     {row.count} siswa aktif
                   </p>
-                  <p className="text-[0.75rem] text-muted">
+                  <p className="break-words text-[0.75rem] text-muted">
                     {row.target === 'ALUMNI'
                       ? 'Dinyatakan lulus & dipindah ke arsip Alumni'
                       : row.target === row.classId
@@ -126,8 +126,8 @@ export function BatchPromotionPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <ArrowRight className="h-4 w-4 text-muted" aria-hidden="true" />
+              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:gap-2.5">
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                 <select
                   aria-label={`Kelas tujuan untuk Kelas ${row.className}`}
                   value={row.target}
@@ -137,7 +137,7 @@ export function BatchPromotionPage() {
                       [row.classId]: e.target.value,
                     }))
                   }
-                  className="h-9 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.8125rem] font-medium focus:border-primary focus:outline-none"
+                  className="h-9 min-w-0 flex-1 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium focus:border-primary focus:outline-none sm:flex-none sm:text-[0.8125rem]"
                 >
                   <option value={row.classId}>Tetap ({row.className})</option>
                   {state.classes
@@ -164,7 +164,7 @@ export function BatchPromotionPage() {
       </section>
 
       <NativeDialog open={confirmOpen} onClose={() => setConfirmOpen(false)} labelledBy="promo-confirm-title">
-        <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-on-audit-subtle" aria-hidden="true" />
             <div>

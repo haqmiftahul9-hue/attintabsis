@@ -60,15 +60,15 @@ export function DeleteStudentDialog({ student, onClose }: DeleteStudentDialogPro
   return (
     <NativeDialog open={Boolean(student)} onClose={onClose} labelledBy="delete-student-title">
       {student && (
-        <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
           <header className="mb-3 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
+            <div className="flex min-w-0 items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-on-withdrawal-subtle" aria-hidden="true" />
-              <div>
+              <div className="min-w-0">
                 <h1 id="delete-student-title" className="text-[1rem] font-semibold">
                   Hapus Data Siswa?
                 </h1>
-                <p className="mt-0.5 text-[0.75rem] text-on-surface-muted">
+                <p className="mt-0.5 break-words text-[0.75rem] text-on-surface-muted">
                   {student.name} • NIS <span className="font-mono">{student.nis}</span> • {student.className}
                 </p>
               </div>

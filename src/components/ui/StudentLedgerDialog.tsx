@@ -184,7 +184,7 @@ export function StudentLedgerDialog({
       open={Boolean(liveStudent)}
       onClose={onClose}
       labelledBy="student-ledger-title"
-      className="dialog-modal w-[calc(100%-1.5rem)] max-w-4xl"
+      className="dialog-modal w-[calc(100%-1rem)] max-w-4xl sm:w-[calc(100%-2rem)]"
     >
       {liveStudent && (
         <div className="print-surface flex max-h-[92dvh] flex-col overflow-hidden rounded-lg border border-outline bg-surface-card text-on-surface shadow-[var(--shadow-overlay)]">
@@ -195,7 +195,7 @@ export function StudentLedgerDialog({
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h1 id="student-ledger-title" className="truncate text-[1rem] font-semibold tracking-[-0.015em]">
+                <h1 id="student-ledger-title" className="break-words text-[1rem] font-semibold tracking-[-0.015em] sm:truncate">
                   Buku Tabungan — {liveStudent.name}
                 </h1>
                 <p className="mt-0.5 text-[0.75rem] text-on-surface-muted tabular-nums">
@@ -247,11 +247,11 @@ export function StudentLedgerDialog({
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
             {/* Summary Cards */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-4">
               <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Saldo Akhir</p>
                 <p
-                  className={`whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] tabular-nums sm:text-[1.0625rem] ${
+                  className={`break-words text-[0.9375rem] font-bold leading-[1.2] tabular-nums sm:text-[1.0625rem] ${
                     liveStudent.balance < 0 ? 'text-on-withdrawal-subtle' : 'text-on-surface'
                   }`}
                 >
@@ -260,19 +260,19 @@ export function StudentLedgerDialog({
               </div>
               <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Saldo Awal</p>
-                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-surface tabular-nums sm:text-[1.0625rem]">
+                <p className="break-words text-[0.9375rem] font-bold leading-[1.2] text-on-surface tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(ledgerData.openingBalance)}
                 </p>
               </div>
               <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Setoran Berjalan</p>
-                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-deposit-subtle tabular-nums sm:text-[1.0625rem]">
+                <p className="break-words text-[0.9375rem] font-bold leading-[1.2] text-on-deposit-subtle tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(ledgerData.periodDeposits, { signed: true })}
                 </p>
               </div>
               <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-outline bg-surface p-3">
                 <p className="text-[0.75rem] text-on-surface-muted">Total Penarikan</p>
-                <p className="whitespace-nowrap text-[0.9375rem] font-bold leading-[1.2] text-on-withdrawal-subtle tabular-nums sm:text-[1.0625rem]">
+                <p className="break-words text-[0.9375rem] font-bold leading-[1.2] text-on-withdrawal-subtle tabular-nums sm:text-[1.0625rem]">
                   {formatRupiah(-ledgerData.totalWithdrawals, { signed: true })}
                 </p>
               </div>

@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* Visual toast stack */}
       <div
         aria-label="Notifikasi sistem"
-        className="no-print pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-full sm:max-w-sm"
+        className="no-print pointer-events-none fixed left-[max(0.75rem,env(safe-area-inset-left,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-50 flex flex-col items-end gap-2 sm:left-auto sm:right-5 sm:bottom-5 sm:w-full sm:max-w-sm"
       >
         {toasts.map((toast) => {
           const Icon = toast.tone === 'success' ? CheckCircle2 : toast.tone === 'error' ? AlertCircle : Info

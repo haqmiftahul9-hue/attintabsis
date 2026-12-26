@@ -92,7 +92,7 @@ export function TeacherFormDialog({
 
   return (
     <NativeDialog open={open} onClose={onClose} labelledBy="teacher-form-title">
-      <div className="rounded-lg border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
+      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-outline bg-surface-card p-4 text-on-surface shadow-[var(--shadow-overlay)] sm:p-5">
         <header className="mb-4 flex items-start justify-between gap-2">
           <div>
             <h1 id="teacher-form-title" className="text-[1rem] font-semibold">
@@ -116,9 +116,9 @@ export function TeacherFormDialog({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-          <div className="grid grid-cols-3 gap-2.5">
-            <label className="flex flex-col gap-1">
+        <form onSubmit={handleSubmit} noValidate className="flex min-w-0 flex-col gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Nama Kelas</span>
               <input
                 type="text"
@@ -128,15 +128,15 @@ export function TeacherFormDialog({
                   setClassName(e.target.value.toUpperCase())
                   setError('')
                 }}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 font-mono text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 font-mono text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Tingkat</span>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface-card px-2 text-base focus:border-primary focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2 text-base focus:border-primary focus:outline-none sm:text-[0.8125rem]"
               >
                 {[1, 2, 3, 4, 5, 6].map((g) => (
                   <option key={g} value={String(g)}>
@@ -145,19 +145,19 @@ export function TeacherFormDialog({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Ruangan</span>
               <input
                 type="text"
                 placeholder="R. 105"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
           </div>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-[0.75rem] font-medium">Nama Lengkap Wali Kelas</span>
             <input
               type="text"
@@ -167,29 +167,29 @@ export function TeacherFormDialog({
                 setTeacherName(e.target.value)
                 setError('')
               }}
-              className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="flex flex-col gap-1">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">Nama Panggilan</span>
               <input
                 type="text"
                 placeholder="Bu Rina"
                 value={teacherShortName}
                 onChange={(e) => setTeacherShortName(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium">No. HP</span>
               <input
                 type="tel"
                 placeholder="0812-…"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="h-9 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
+                className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface px-2.5 text-base focus:border-primary focus:bg-surface-card focus:outline-none sm:text-[0.8125rem]"
               />
             </label>
           </div>

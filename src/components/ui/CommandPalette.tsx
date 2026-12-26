@@ -65,7 +65,7 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
       open={open}
       onClose={onClose}
       ariaLabel="Pencarian cepat perintah dan siswa"
-      className="dialog-modal w-[calc(100%-2rem)] max-w-lg"
+      className="dialog-modal w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)]"
     >
       <div className="overflow-hidden rounded-lg border border-outline bg-surface-card text-on-surface shadow-[var(--shadow-overlay)]">
         <div className="flex items-center border-b border-outline px-3.5 py-2.5">
@@ -88,7 +88,7 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
           </button>
         </div>
 
-        <div className="max-h-[24rem] overflow-y-auto overscroll-contain p-2">
+        <div className="max-h-[min(24rem,calc(100dvh-6rem))] overflow-y-auto overscroll-contain p-2">
           {matchedPages.length > 0 && (
             <div className="mb-2">
               <p className="px-2.5 py-1 text-[0.75rem] font-medium text-muted">Navigasi</p>
@@ -100,13 +100,13 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
                       key={cmd.path}
                       type="button"
                       onClick={() => go(cmd.path)}
-                      className="flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-start text-[0.8125rem] text-on-surface transition-colors hover:bg-surface-muted"
+                      className="flex w-full min-w-0 items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-start text-[0.8125rem] text-on-surface transition-colors hover:bg-surface-muted"
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex min-w-0 items-center gap-2.5">
                         <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                        <span className="font-medium">{cmd.label}</span>
+                        <span className="truncate font-medium">{cmd.label}</span>
                       </span>
-                      <span className="text-[0.75rem] text-muted">{cmd.group}</span>
+                      <span className="shrink-0 text-[0.75rem] text-muted">{cmd.group}</span>
                     </button>
                   )
                 })}
@@ -121,11 +121,11 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
                 {matchedStudents.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between gap-2 rounded-sm px-2.5 py-2 transition-colors hover:bg-surface-muted"
+                    className="flex flex-col items-stretch gap-2 rounded-sm px-2.5 py-2 transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
-                      <p className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-medium text-on-surface">
-                        <span className="truncate">{s.name}</span>
+                      <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[0.8125rem] font-medium text-on-surface">
+                        <span className="break-words sm:truncate">{s.name}</span>
                         <span className="shrink-0 font-mono text-[0.75rem] font-normal text-muted tabular-nums">
                           {s.nis}
                         </span>
@@ -134,7 +134,7 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
                         Kelas {s.className} · Saldo {formatRupiah(s.balance)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {onOpenStudentLedger && (
                         <button
                           type="button"

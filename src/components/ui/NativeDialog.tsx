@@ -91,7 +91,7 @@ export function NativeDialog({
       ? 'dialog-sheet'
       : variant === 'drawer'
         ? 'dialog-drawer'
-        : 'dialog-modal w-[calc(100%-2rem)] max-w-md'
+        : 'dialog-modal w-[calc(100%-1.5rem)] max-w-md sm:w-[calc(100%-2rem)]'
 
   return (
     <dialog
