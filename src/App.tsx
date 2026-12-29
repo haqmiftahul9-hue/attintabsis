@@ -14,6 +14,7 @@ import { AuditLogPage } from '@/pages/desktop/AuditLogPage'
 import { ReportsPage } from '@/pages/desktop/ReportsPage'
 import { StudentsPage } from '@/pages/desktop/StudentsPage'
 import { TeachersPage } from '@/pages/desktop/TeachersPage'
+import { WaliAccountsPage } from '@/pages/desktop/WaliAccountsPage'
 import { BatchPromotionPage } from '@/pages/desktop/BatchPromotionPage'
 import { AdminMobilePage } from '@/pages/mobile/AdminMobilePage'
 import { WaliKelasMobilePage } from '@/pages/mobile/WaliKelasMobilePage'
@@ -35,6 +36,7 @@ function DesktopRoutes() {
           <Route path="laporan" element={<ReportsPage />} />
           <Route path="siswa" element={<StudentsPage onOpenNewTx={openNewTx} />} />
           <Route path="wali-kelas-list" element={<TeachersPage />} />
+          <Route path="akun-wali-kelas" element={<WaliAccountsPage />} />
           <Route path="kenaikan-kelas" element={<BatchPromotionPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

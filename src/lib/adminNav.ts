@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   GraduationCap,
   IdCard,
+  KeyRound,
   ArrowUpCircle,
   type LucideIcon,
 } from 'lucide-react'
@@ -65,6 +66,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { label: 'Data Siswa & Kelas', to: '/siswa', icon: GraduationCap },
       { label: 'Wali Kelas', to: '/wali-kelas-list', icon: IdCard },
+      { label: 'Akun Wali Kelas', to: '/akun-wali-kelas', icon: KeyRound },
       { label: 'Kenaikan Kelas Massal', to: '/kenaikan-kelas', icon: ArrowUpCircle },
     ],
   },

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, Plus, Search, PencilLine, Trash2, AlertTriangle, UserRound, X } from 'lucide-react'
+import { Users, Plus, Search, PencilLine, Trash2, AlertTriangle, UserRound, KeyRound, X } from 'lucide-react'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { TeacherFormDialog } from '@/components/ui/TeacherFormDialog'
 import { NativeDialog } from '@/components/ui/NativeDialog'
@@ -105,16 +105,25 @@ export function TeachersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            setFormState({ open: true, mode: 'create', schoolClass: null, teacher: null })
-          }
-          className="press-scale inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:w-auto"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Tambah Wali Kelas
-        </button>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Link
+            to="/akun-wali-kelas"
+            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted sm:flex-none"
+          >
+            <KeyRound className="h-4 w-4 text-on-surface-muted" aria-hidden="true" />
+            <span>Akun Login Wali</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() =>
+              setFormState({ open: true, mode: 'create', schoolClass: null, teacher: null })
+            }
+            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:flex-none"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Wali Kelas
+          </button>
+        </div>
       </header>
 
       <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
@@ -208,6 +217,14 @@ export function TeachersPage() {
                     <span className="text-[0.75rem] text-on-deposit-subtle">Kas tersinkron</span>
                   )}
                   <div className="flex flex-wrap items-center gap-1">
+                    <Link
+                      to={`/akun-wali-kelas?kelas=${encodeURIComponent(cls.id)}`}
+                      aria-label={`Kelola akun login ${cls.name}`}
+                      className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+                    >
+                      <KeyRound className="h-3 w-3" aria-hidden="true" />
+                      <span>Akun</span>
+                    </Link>
                     <Link
                       to={`/siswa?kelas=${encodeURIComponent(cls.id)}`}
                       className="press-scale inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"

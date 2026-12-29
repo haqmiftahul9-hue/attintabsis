@@ -1,0 +1,7 @@
+# Konfigurasi Edge Function Supabase untuk Portal Tabungan Siswa SDIT ATTIN SUMBAR
+# verify_jwt = false di gateway agar token JWT asimetris modern (ES256) tidak ditolak gateway lama.
+# Fungsi manage-wali-accounts TETAP melakukan verifikasi wajib via supabase.auth.getUser()
+# dan memastikan caller memiliki app_metadata.role === 'admin_tu' pada setiap request.
+
+[functions.manage-wali-accounts]
+verify_jwt = false
