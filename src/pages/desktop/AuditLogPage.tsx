@@ -19,12 +19,12 @@ export function AuditLogPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Log Edit &amp; Audit
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Jejak audit permanen untuk setiap koreksi dan penghapusan transaksi oleh Wali Kelas maupun Admin TU.
           </p>
         </div>
@@ -51,7 +51,7 @@ export function AuditLogPage() {
         )}
       </header>
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         {pagedLogs.length === 0 ? (
           <p className="px-6 py-12 text-center text-[0.8125rem] text-muted">
             Belum ada riwayat perubahan atau penghapusan transaksi.

@@ -63,12 +63,12 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Data Siswa &amp; Kelas
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted tabular-nums">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500 tabular-nums">
             {state.students.filter((s) => s.active).length} siswa aktif terdaftar pada {state.classes.length} kelas.
           </p>
         </div>
@@ -89,7 +89,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
         </button>
       </header>
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-64">

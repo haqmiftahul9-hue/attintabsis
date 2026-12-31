@@ -4,7 +4,7 @@ import type { TransactionStatus, TransactionType } from '@/types/savings'
 export function TransactionTypeBadge({ type, edited }: { type: TransactionType; edited?: boolean }) {
   if (edited) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-audit-subtle px-2 py-0.5 text-[0.75rem] font-medium leading-[1.2] text-on-audit-subtle">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-audit-subtle px-2.5 py-1 text-[0.6875rem] font-bold leading-[1.1] text-on-audit-subtle">
         <PencilLine className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>{type} · Diedit</span>
       </span>
@@ -13,7 +13,7 @@ export function TransactionTypeBadge({ type, edited }: { type: TransactionType; 
 
   if (type === 'Setor') {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-deposit-subtle px-2 py-0.5 text-[0.75rem] font-medium leading-[1.2] text-on-deposit-subtle">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-deposit-subtle px-2.5 py-1 text-[0.6875rem] font-bold leading-[1.1] text-on-deposit-subtle">
         <ArrowDownLeft className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>Setor</span>
       </span>
@@ -21,7 +21,7 @@ export function TransactionTypeBadge({ type, edited }: { type: TransactionType; 
   }
 
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-withdrawal-subtle px-2 py-0.5 text-[0.75rem] font-medium leading-[1.2] text-on-withdrawal-subtle">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-withdrawal-subtle px-2.5 py-1 text-[0.6875rem] font-bold leading-[1.1] text-on-withdrawal-subtle">
       <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>Tarik</span>
     </span>
@@ -31,16 +31,16 @@ export function TransactionTypeBadge({ type, edited }: { type: TransactionType; 
 export function CashStatusBadge({ status }: { status: TransactionStatus }) {
   if (status === 'Diterima') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium leading-[1.2] text-on-deposit-subtle">
-        <CheckCircle2 className="h-3 w-3 shrink-0 text-deposit" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[0.6875rem] font-bold leading-[1.1] text-emerald-700">
+        <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" />
         <span>Diterima</span>
       </span>
     )
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium leading-[1.2] text-on-audit-subtle">
-      <Clock className="h-3 w-3 shrink-0 text-audit" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold leading-[1.1] text-amber-700">
+      <Clock className="h-3 w-3 shrink-0 text-amber-600" aria-hidden="true" />
       <span>Menunggu</span>
     </span>
   )

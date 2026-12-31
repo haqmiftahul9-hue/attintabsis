@@ -95,12 +95,12 @@ export function TeachersPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Wali Kelas
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted tabular-nums">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500 tabular-nums">
             {state.teachers.length} wali kelas aktif mengelola {state.classes.length} rombongan belajar.
           </p>
         </div>
@@ -126,7 +126,7 @@ export function TeachersPage() {
         </div>
       </header>
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-64">
             <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
@@ -155,7 +155,7 @@ export function TeachersPage() {
             {visibleCards.map(({ cls, teacher, students, savedToday, balance, pending }) => (
               <article
                 key={cls.id}
-                className="flex h-full flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4"
+                className="flex h-full flex-col justify-between gap-4 rounded-[24px] border border-slate-100 bg-[#F9F9FB]/60 p-5 transition-colors hover:border-slate-200 hover:bg-white"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-outline bg-surface-muted text-[0.75rem] font-semibold text-on-surface">

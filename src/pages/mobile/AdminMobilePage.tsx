@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Monitor,
@@ -20,6 +20,7 @@ import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog
 import { ReceiptDialog } from '@/components/ui/ReceiptDialog'
 import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
+import { LogoutConfirmDialog } from '@/components/ui/LogoutConfirmDialog'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
@@ -44,7 +45,6 @@ export function AdminMobilePage() {
   const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const {
     state,
-    loading,
     error,
     refresh,
     totalSchoolBalance,
@@ -56,13 +56,34 @@ export function AdminMobilePage() {
   } = useSavings()
   const { notify } = useToast()
 
-  const handleLogout = async () => {
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const txListTopRef = useRef<HTMLDivElement>(null)
+  const auditListTopRef = useRef<HTMLDivElement>(null)
+
+  const handleConfirmLogout = async () => {
+    setLogoutConfirmOpen(false)
     await signOut()
     notify({
       message: profile ? 'Berhasil keluar dari akun' : 'Menuju halaman login',
       tone: 'info',
     })
     navigate('/login', { replace: true })
+  }
+
+  const switchTab = (nextTab: AdminTab) => {
+    if (tab === nextTab) return
+    setTab(nextTab)
+    window.scrollTo(0, 0)
+  }
+
+  const handleTxPageChange = (nextPage: number) => {
+    setTxPage(nextPage)
+    txListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const handleAuditPageChange = (nextPage: number) => {
+    setAuditPage(nextPage)
+    auditListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const [tab, setTab] = useState<AdminTab>('beranda')
@@ -150,24 +171,35 @@ export function AdminMobilePage() {
   }
 
   return (
-    <div className="min-h-dvh w-full bg-surface-muted sm:py-6">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-surface-muted sm:min-h-[52rem] sm:overflow-hidden sm:rounded-lg sm:border sm:border-outline sm:bg-surface">
+    <div className="min-h-dvh w-full bg-[#F9F9FB] sm:py-6">
+      <div className="card-shadow mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-[#F9F9FB] sm:min-h-[52rem] sm:overflow-hidden sm:rounded-[32px] sm:border sm:border-slate-100">
         {/* TOP HEADER */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-outline bg-surface-card px-4 py-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="truncate text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
-              Portal Tata Usaha
-            </h1>
-            <div className="flex items-center gap-1.5">
-              <span
-                className={`inline-block h-2 w-2 rounded-full ${error ? 'bg-withdrawal' : loading ? 'bg-audit' : 'bg-deposit'}`}
-                aria-hidden="true"
-              />
-              <span
-                className={`text-[0.75rem] font-medium ${error ? 'text-on-withdrawal-subtle' : loading ? 'text-on-audit-subtle' : 'text-on-deposit-subtle'}`}
-              >
-                {error ? 'Gangguan Koneksi' : loading ? 'Memuat Data…' : 'Sinkronisasi Aktif'}
-              </span>
+        <header
+          className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-100 bg-white/95 px-4 py-3.5 backdrop-blur-sm"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4c0519] text-white shadow-md shadow-rose-900/15">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M2 6.5H14" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="11.25" cy="9.5" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h1 className="truncate text-[0.875rem] font-bold tracking-tight text-slate-900">
+                Portal Tata Usaha
+              </h1>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${error ? 'bg-withdrawal' : 'bg-deposit'}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`text-[0.6875rem] font-semibold ${error ? 'text-on-withdrawal-subtle' : 'text-on-deposit-subtle'}`}
+                >
+                  {error ? 'Gangguan Koneksi' : 'Sinkronisasi Aktif'}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -176,16 +208,16 @@ export function AdminMobilePage() {
               to="/"
               aria-label="Buka Portal Desktop"
               title="Buka Portal Desktop"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted transition-colors hover:bg-surface-muted hover:text-on-surface"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-100 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               <Monitor className="h-4 w-4" aria-hidden="true" />
             </Link>
             <button
               type="button"
-              onClick={() => void handleLogout()}
+              onClick={() => setLogoutConfirmOpen(true)}
               aria-label="Keluar dari akun"
               title="Keluar"
-              className="press-scale inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-2 text-[0.75rem] font-medium text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle min-[360px]:px-2.5"
+              className="press-scale inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-rose-50 px-2.5 text-[0.75rem] font-bold text-rose-600 transition-colors hover:bg-rose-100 min-[360px]:px-3"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden min-[360px]:inline">Keluar</span>
@@ -194,7 +226,7 @@ export function AdminMobilePage() {
         </header>
 
         {/* MAIN CONTENT */}
-        <main key={tab} className="view-enter flex flex-1 flex-col gap-3.5 px-4 py-3.5">
+        <main className="flex flex-1 flex-col gap-4 px-4 py-4">
           {error && (
             <div
               role="alert"
@@ -215,39 +247,38 @@ export function AdminMobilePage() {
             </div>
           )}
 
-          {loading ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-md border border-outline bg-surface-card px-6 py-16 text-on-surface-muted">
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              <p role="status" className="text-[0.8125rem] font-medium">
-                Memuat data dari Supabase…
-              </p>
-            </div>
-          ) : (
-            <>
+          <div key={tab} className="tab-enter flex flex-1 flex-col gap-4">
           {tab === 'beranda' && (
             <>
-              {/* Global School Cash Bento Grid */}
-              <section aria-label="Kas Tabungan Sekolah" className="flex flex-col gap-2.5">
-                <article className="flex flex-col gap-1 rounded-md border border-outline bg-surface-card p-3.5">
-                  <span className="text-[0.75rem] font-medium text-on-surface-muted">
+              {/* Global School Cash Hero Card */}
+              <section
+                aria-label="Kas Tabungan Sekolah"
+                className="brand-gradient relative flex flex-col gap-4 overflow-hidden rounded-[28px] p-5 text-white shadow-xl shadow-rose-950/15"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-rose-400/20 blur-2xl"
+                />
+                <div className="relative z-10 flex flex-col gap-1">
+                  <span className="text-[0.6875rem] font-bold uppercase tracking-widest text-rose-200/80">
                     Total Kas Tabungan Sekolah
                   </span>
-                  <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
+                  <p className="text-[1.75rem] font-bold leading-[1.15] tracking-tight text-white tabular-nums">
                     {formatRupiah(totalSchoolBalance)}
                   </p>
-                </article>
+                </div>
 
-                <div className="grid grid-cols-2 items-stretch gap-2.5">
-                  <article className="flex h-full flex-col gap-1 rounded-md border border-outline bg-surface-card p-3">
-                    <span className="text-[0.75rem] text-on-surface-muted">Masuk Hari Ini</span>
-                    <p className="text-[0.875rem] font-semibold text-on-deposit-subtle tabular-nums">
+                <div className="relative z-10 grid grid-cols-2 gap-2.5">
+                  <article className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
+                    <span className="text-[0.6875rem] font-medium text-rose-100/80">Masuk Hari Ini</span>
+                    <p className="text-[0.9375rem] font-bold text-emerald-200 tabular-nums">
                       {formatRupiah(todayDeposits, { signed: true })}
                     </p>
                   </article>
 
-                  <article className="flex h-full flex-col gap-1 rounded-md border border-outline bg-surface-card p-3">
-                    <span className="text-[0.75rem] text-on-surface-muted">Penarikan Hari Ini</span>
-                    <p className="text-[0.875rem] font-semibold text-on-withdrawal-subtle tabular-nums">
+                  <article className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
+                    <span className="text-[0.6875rem] font-medium text-rose-100/80">Penarikan Hari Ini</span>
+                    <p className="text-[0.9375rem] font-bold text-rose-200 tabular-nums">
                       {formatRupiah(-todayWithdrawals, { signed: true })}
                     </p>
                   </article>
@@ -259,15 +290,15 @@ export function AdminMobilePage() {
                 <button
                   type="button"
                   onClick={() => setTxModal({ open: true, type: 'Setor' })}
-                  className="press-scale inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-outline bg-surface-card px-3 text-[0.75rem] font-semibold text-on-surface hover:bg-surface"
+                  className="press-scale inline-flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-[0.8125rem] font-bold text-slate-800 shadow-sm hover:bg-slate-50"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Plus className="h-4 w-4 text-[#4c0519]" aria-hidden="true" />
                   Input Setoran
                 </button>
                 <button
                   type="button"
                   onClick={() => setTxModal({ open: true, type: 'Tarik' })}
-                  className="press-scale inline-flex h-10 items-center justify-center rounded-sm bg-primary px-3 text-[0.75rem] font-semibold text-on-primary hover:bg-primary-hover"
+                  className="press-scale inline-flex h-12 items-center justify-center rounded-2xl bg-[#4c0519] px-3 text-[0.8125rem] font-bold text-white shadow-lg shadow-rose-900/15 hover:bg-[#3d0414]"
                 >
                   Tarik Tabungan
                 </button>
@@ -279,14 +310,14 @@ export function AdminMobilePage() {
                   <h2 className="text-[0.875rem] font-semibold text-on-surface">Aktivitas Terbaru</h2>
                   <button
                     type="button"
-                    onClick={() => setTab('transaksi')}
+                    onClick={() => switchTab('transaksi')}
                     className="text-[0.75rem] font-medium text-on-surface-muted hover:text-on-surface"
                   >
                     Lihat semua
                   </button>
                 </div>
 
-                <div className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+                <div className="divide-y divide-outline overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                   {recentFeed.length === 0 ? (
                     <p className="px-3.5 py-6 text-center text-[0.75rem] text-muted">
                       Belum ada transaksi tercatat.
@@ -340,12 +371,21 @@ export function AdminMobilePage() {
 
           {tab === 'transaksi' && (
             <section aria-label="Daftar transaksi" className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[0.875rem] font-semibold text-on-surface">Transaksi Harian</h2>
+              <div ref={txListTopRef} className="flex scroll-mt-20 items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2 className="truncate text-[0.875rem] font-semibold text-on-surface">
+                    Transaksi Harian
+                  </h2>
+                  {totalTxPages > 1 && (
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-600 tabular-nums">
+                      Hal. {safeTxPage}/{totalTxPages}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setTxModal({ open: true, type: 'Setor' })}
-                  className="inline-flex items-center gap-1 rounded-sm bg-primary px-2.5 py-1 text-[0.75rem] font-semibold text-on-primary"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-primary px-2.5 py-1 text-[0.75rem] font-semibold text-on-primary"
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" />
                   Tambah
@@ -442,7 +482,7 @@ export function AdminMobilePage() {
                 </div>
               )}
 
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 {pagedTransactions.length === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <p className="text-[0.8125rem] font-medium text-on-surface">
@@ -467,7 +507,7 @@ export function AdminMobilePage() {
                     {pagedTransactions.map((tx) => {
                       const txDate = getTransactionDateKey(tx)
                       return (
-                        <div key={tx.id} className="flex flex-col gap-2 px-3.5 py-3">
+                        <div key={tx.id} className="flex flex-col gap-1.5 px-3.5 py-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <button
@@ -555,7 +595,7 @@ export function AdminMobilePage() {
                   currentPage={safeTxPage}
                   totalItems={filteredTransactions.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setTxPage}
+                  onPageChange={handleTxPageChange}
                   itemLabel="transaksi"
                   compact
                 />
@@ -565,12 +605,12 @@ export function AdminMobilePage() {
 
           {tab === 'log-edit' && (
             <section aria-label="Log perubahan nominal" className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
+              <div ref={auditListTopRef} className="flex scroll-mt-20 items-center justify-between">
                 <h2 className="text-[0.875rem] font-semibold text-on-surface">Log Edit &amp; Audit</h2>
                 <span className="text-[0.75rem] text-muted tabular-nums">{unreadAuditCount} baru</span>
               </div>
 
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 {pagedAudits.length === 0 ? (
                   <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
                     Belum ada riwayat perubahan atau penghapusan.
@@ -635,7 +675,7 @@ export function AdminMobilePage() {
                   currentPage={safeAuditPage}
                   totalItems={state.auditLogs.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setAuditPage}
+                  onPageChange={handleAuditPageChange}
                   itemLabel="log"
                   compact
                 />
@@ -648,23 +688,23 @@ export function AdminMobilePage() {
               {/* Prominent Desktop Portal Entry Card */}
               <section
                 aria-label="Akses Portal Desktop"
-                className="flex flex-col gap-3 rounded-md border border-primary-hover bg-on-secondary p-4"
+                className="brand-gradient relative flex flex-col gap-3.5 overflow-hidden rounded-[24px] p-5 text-white shadow-xl shadow-rose-950/15"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col gap-1">
-                    <h2 className="text-[0.875rem] font-semibold text-on-primary">Portal Desktop Tata Usaha</h2>
-                    <p className="text-[0.75rem] leading-[1.45] text-outline">
+                    <h2 className="text-[0.9375rem] font-bold text-white">Portal Desktop Tata Usaha</h2>
+                    <p className="text-[0.75rem] leading-[1.45] text-rose-100/80">
                       Kelola rekap penuh, export Excel/PDF, kenaikan kelas &amp; master data.
                     </p>
                   </div>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-muted/50 bg-primary text-on-primary">
-                    <Monitor className="h-4 w-4" aria-hidden="true" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <Monitor className="h-5 w-5" aria-hidden="true" />
                   </div>
                 </div>
 
                 <Link
                   to="/"
-                  className="press-scale inline-flex h-9 w-full items-center justify-center rounded-sm bg-surface-card px-3 text-[0.75rem] font-semibold text-on-surface hover:bg-surface-muted"
+                  className="press-scale inline-flex h-10 w-full items-center justify-center rounded-xl bg-white px-3 text-[0.8125rem] font-bold text-[#4c0519] hover:bg-rose-50"
                 >
                   Masuk Portal Desktop
                 </Link>
@@ -675,7 +715,7 @@ export function AdminMobilePage() {
                   <h2 className="px-1 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted">
                     {group.title}
                   </h2>
-                  <ul className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+                  <ul className="divide-y divide-outline overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                     {group.items.map((item) => {
                       const Icon = item.icon
                       return (
@@ -701,7 +741,7 @@ export function AdminMobilePage() {
                 <h2 className="px-1 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-muted">
                   SISTEM
                 </h2>
-                <ul className="divide-y divide-outline overflow-hidden rounded-md border border-outline bg-surface-card">
+                <ul className="divide-y divide-outline overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                   <li>
                     <button
                       type="button"
@@ -723,7 +763,7 @@ export function AdminMobilePage() {
                   <li>
                     <button
                       type="button"
-                      onClick={() => void handleLogout()}
+                      onClick={() => setLogoutConfirmOpen(true)}
                       className="flex w-full items-center justify-between px-3.5 py-3 text-start text-[0.8125rem] font-medium text-on-withdrawal-subtle transition-colors hover:bg-withdrawal-subtle"
                     >
                       <span className="flex items-center gap-2.5">
@@ -737,14 +777,13 @@ export function AdminMobilePage() {
               </div>
             </div>
           )}
-            </>
-          )}
+          </div>
         </main>
 
         {/* BOTTOM NAVIGATION BAR */}
         <nav
           aria-label="Navigasi Admin TU"
-          className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-outline bg-surface-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-slate-100 bg-white px-2 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
         >
           {[
             ...ADMIN_MOBILE_PRIMARY_ITEMS.map((item) => ({
@@ -762,20 +801,24 @@ export function AdminMobilePage() {
                 key={item.id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
-                onClick={() => setTab(item.id)}
-                className={`relative flex min-h-[2.75rem] flex-col items-center justify-center gap-0.5 rounded-sm transition-colors ${
-                  active ? 'font-semibold text-on-surface' : 'font-medium text-muted hover:text-on-surface'
+                onClick={() => switchTab(item.id)}
+                className={`relative flex min-h-[2.875rem] flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                  active ? 'font-bold text-[#4c0519]' : 'font-semibold text-slate-400 hover:text-slate-700'
                 }`}
               >
-                <span className="relative">
+                <span
+                  className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                    active ? 'bg-rose-50 text-[#4c0519]' : 'bg-transparent'
+                  }`}
+                >
                   <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
                   {item.badge > 0 && (
-                    <span className="absolute -top-1 -right-2 inline-flex h-3.5 min-w-[0.875rem] items-center justify-center rounded-full bg-audit px-1 text-[0.625rem] font-bold leading-none text-on-primary tabular-nums">
+                    <span className="absolute -top-0.5 right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-600 px-1 text-[0.625rem] font-bold leading-none text-white tabular-nums">
                       {item.badge}
                     </span>
                   )}
                 </span>
-                <span className="text-[0.75rem] leading-[1.2]">{item.label}</span>
+                <span className="text-[0.6875rem] leading-[1.1]">{item.label}</span>
               </button>
             )
           })}
@@ -815,6 +858,14 @@ export function AdminMobilePage() {
           setLedgerStudent(null)
           setReceiptTx(tx)
         }}
+      />
+
+      <LogoutConfirmDialog
+        open={logoutConfirmOpen}
+        userName={actorName}
+        roleLabel="Admin Tata Usaha"
+        onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleConfirmLogout}
       />
     </div>
   )

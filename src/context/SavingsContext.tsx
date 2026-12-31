@@ -17,10 +17,17 @@ import {
   getTransactionDateKey,
 } from '@/lib/format'
 import {
+  compareTransactionsDesc,
   dbAddBankDeposit,
   dbDeleteBankDeposit,
   dbUpdateBankDeposit,
-  fetchSavingsSnapshot,
+  fetchSavingsSnapshotProgressive,
+  mapAuditLogRow,
+  mapBankDepositRow,
+  mapClassRow,
+  mapStudentRow,
+  mapTeacherRow,
+  mapTransactionRow,
   rpcAcknowledgeAllAudits,
   rpcAcknowledgeAudit,
   rpcAddStudent,
@@ -38,7 +45,16 @@ import {
   rpcVerifyAllPending,
   rpcVerifyClassPending,
   rpcVerifyTransaction,
+  type AppSettingsRow,
+  type AuditLogRow,
+  type BankDepositRow,
+  type ClassRow,
+  type SavingsSnapshot,
+  type StudentRow,
+  type TeacherRow,
+  type TransactionRow,
 } from '@/lib/savingsDb'
+import { loadSavingsCache, saveSavingsCache } from '@/lib/savingsCache'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type {
   AuditLog,
@@ -316,6 +332,7 @@ interface SavingsContextValue {
   backendMode: 'supabase' | 'dev_preview'
   loading: boolean
   refreshing: boolean
+  hasSynced: boolean
   error: string
   refresh: (opts?: { silent?: boolean }) => Promise<void>
   // Derived metrics
@@ -376,6 +393,101 @@ interface SavingsContextValue {
 
 const SavingsContext = createContext<SavingsContextValue | null>(null)
 
+function normalizeCachedSnapshot(cached: SavingsState): SavingsState {
+  const todayWib = getTodayWib()
+  const savedTodayIds = new Set<string>()
+  const transactions = cached.transactions.map((tx) => {
+    const txDate = getTransactionDateKey(tx)
+    const isToday = txDate === todayWib
+    if (isToday && tx.type === 'Setor') {
+      savedTodayIds.add(tx.studentId)
+    }
+    return {
+      ...tx,
+      transactionDate: txDate,
+      isToday,
+    }
+  })
+
+  return {
+    ...cached,
+    students: cached.students.map((s) => ({
+      ...s,
+      savedToday: savedTodayIds.has(s.id),
+    })),
+    transactions,
+  }
+}
+
+function applySnapshotToState(
+  prev: SavingsState,
+  snap: SavingsSnapshot,
+  lockedClassId: string | null,
+): SavingsState {
+  const nextActiveClassId = lockedClassId
+    ? lockedClassId
+    : snap.classes.some((c) => c.id === prev.activeTeacherClassId)
+      ? prev.activeTeacherClassId
+      : (snap.classes[0]?.id ?? '')
+
+  return {
+    academicYear: snap.academicYear,
+    classes: snap.classes,
+    teachers: snap.teachers,
+    students: snap.students,
+    transactions: snap.transactions,
+    auditLogs: snap.auditLogs,
+    bankDeposits: snap.bankDeposits,
+    activeTeacherClassId: nextActiveClassId,
+    lastSyncedAt: snap.lastSyncedAt,
+  }
+}
+
+function sortClassesAsc(list: SchoolClass[]): SchoolClass[] {
+  return [...list].sort((a, b) => {
+    if (a.grade !== b.grade) return a.grade - b.grade
+    return a.name.localeCompare(b.name, 'id')
+  })
+}
+
+function sortTeachersAsc(list: Teacher[]): Teacher[] {
+  return [...list].sort((a, b) => a.className.localeCompare(b.className, 'id'))
+}
+
+function sortStudentsAsc(list: Student[]): Student[] {
+  return [...list].sort((a, b) => {
+    const clsCmp = a.className.localeCompare(b.className, 'id')
+    if (clsCmp !== 0) return clsCmp
+    const nameCmp = a.name.localeCompare(b.name, 'id')
+    if (nameCmp !== 0) return nameCmp
+    return a.id.localeCompare(b.id)
+  })
+}
+
+function sortAuditsDesc(list: AuditLog[]): AuditLog[] {
+  return [...list].sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0
+  })
+}
+
+function sortBankDepositsDesc(list: BankDeposit[]): BankDeposit[] {
+  return [...list].sort((a, b) => {
+    if (a.depositDate !== b.depositDate) return a.depositDate < b.depositDate ? 1 : -1
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0
+  })
+}
+
+function computeSavedTodayForStudent(txs: Transaction[], studentId: string, todayWib: string): boolean {
+  for (const tx of txs) {
+    if (tx.studentId === studentId && tx.type === 'Setor' && (tx.transactionDate || tx.createdAt.slice(0, 10)) === todayWib) {
+      return true
+    }
+  }
+  return false
+}
+
 export function SavingsProvider({ children }: { children: ReactNode }) {
   const { profile, loading: authLoading } = useAuth()
   const isDevPreviewMode = Boolean(import.meta.env.DEV) && !isSupabaseConfigured
@@ -384,14 +496,21 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SavingsState>(() =>
     isDevPreviewMode ? loadDevState() : createEmptySavingsState(),
   )
-  const [loading, setLoading] = useState<boolean>(!isDevPreviewMode)
+  // Jangan pernah menahan layar penuh dengan spinner "Memuat data dari Supabase…"
+  const [loading] = useState<boolean>(false)
   const [refreshing, setRefreshing] = useState<boolean>(false)
+  const [hasSynced, setHasSynced] = useState<boolean>(isDevPreviewMode)
   const [error, setError] = useState<string>('')
 
   const mountedRef = useRef(true)
   const refreshTimerRef = useRef<number | null>(null)
+  const cacheTimerRef = useRef<number | null>(null)
+  const requestSeqRef = useRef(0)
+  const hasCachedDataRef = useRef(false)
+  const activeUserIdRef = useRef<string | null>(profile?.userId ?? null)
   const activeRoleRef = useRef(profile?.role ?? null)
   const activeClassRef = useRef(profile?.classId ?? null)
+  activeUserIdRef.current = profile?.userId ?? null
   activeRoleRef.current = profile?.role ?? null
   activeClassRef.current = profile?.classId ?? null
 
@@ -401,6 +520,9 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       mountedRef.current = false
       if (refreshTimerRef.current !== null) {
         window.clearTimeout(refreshTimerRef.current)
+      }
+      if (cacheTimerRef.current !== null) {
+        window.clearTimeout(cacheTimerRef.current)
       }
     }
   }, [])
@@ -415,56 +537,73 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     }
   }, [isDevPreviewMode, state])
 
-  const loadFromSupabase = useCallback(async (opts?: { silent?: boolean }) => {
+  // Simpan snapshot tercache di IndexedDB secara non-blocking agar buka ulang instan (0ms)
+  useEffect(() => {
+    if (isDevPreviewMode || !profile || !hasSynced) return
+    if (state.classes.length === 0) return
+
+    if (cacheTimerRef.current !== null) {
+      window.clearTimeout(cacheTimerRef.current)
+    }
+    const uid = profile.userId
+    const role = profile.role
+    const cid = profile.classId
+    const snapshot = state
+
+    cacheTimerRef.current = window.setTimeout(() => {
+      cacheTimerRef.current = null
+      void saveSavingsCache(uid, role, cid, snapshot)
+    }, 300)
+  }, [isDevPreviewMode, profile?.userId, profile?.role, profile?.classId, hasSynced, state])
+
+  const loadFromSupabase = useCallback(async (_opts?: { silent?: boolean }) => {
     const role = activeRoleRef.current
-    if (!role || !isSupabaseConfigured) {
+    const userId = activeUserIdRef.current
+    if (!role || !userId || !isSupabaseConfigured) {
       if (mountedRef.current) {
         setState(createEmptySavingsState())
         setError('')
-        setLoading(false)
         setRefreshing(false)
+        setHasSynced(false)
+        hasCachedDataRef.current = false
       }
       return
     }
 
-    if (opts?.silent) setRefreshing(true)
-    else setLoading(true)
+    const seq = ++requestSeqRef.current
+    const isCancelled = () => !mountedRef.current || requestSeqRef.current !== seq
+
+    setRefreshing(true)
     setError('')
 
-    const res = await fetchSavingsSnapshot(role)
-    if (!mountedRef.current) return
+    const lockedClassId = role === 'wali_kelas' ? activeClassRef.current : null
+
+    const res = await fetchSavingsSnapshotProgressive(role, {
+      isCancelled,
+      onPartialReady: (partial) => {
+        if (isCancelled()) return
+        // Saat cache lama sudah tampil & berisi riwayat historis lengkap,
+        // tunggu tahap 2 agar grafik/laporan tidak berkedip lalu loncat.
+        if (hasCachedDataRef.current) return
+        setState((prev) => applySnapshotToState(prev, partial, lockedClassId))
+        setHasSynced(true)
+      },
+    })
+
+    if (isCancelled()) return
 
     if (!res.ok) {
       setError(res.error)
-      setLoading(false)
       setRefreshing(false)
+      setHasSynced(true)
       return
     }
 
-    const snap = res.data
-    const lockedClassId = role === 'wali_kelas' ? activeClassRef.current : null
-
-    setState((prev) => {
-      const nextActiveClassId = lockedClassId
-        ? lockedClassId
-        : snap.classes.some((c) => c.id === prev.activeTeacherClassId)
-          ? prev.activeTeacherClassId
-          : (snap.classes[0]?.id ?? '')
-
-      return {
-        academicYear: snap.academicYear,
-        classes: snap.classes,
-        teachers: snap.teachers,
-        students: snap.students,
-        transactions: snap.transactions,
-        auditLogs: snap.auditLogs,
-        bankDeposits: snap.bankDeposits,
-        activeTeacherClassId: nextActiveClassId,
-        lastSyncedAt: snap.lastSyncedAt,
-      }
-    })
-    setLoading(false)
+    hasCachedDataRef.current = true
+    setState((prev) => applySnapshotToState(prev, res.data, lockedClassId))
+    setError('')
     setRefreshing(false)
+    setHasSynced(true)
   }, [])
 
   const scheduleSilentRefresh = useCallback(() => {
@@ -475,54 +614,292 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     refreshTimerRef.current = window.setTimeout(() => {
       refreshTimerRef.current = null
       void loadFromSupabase({ silent: true })
-    }, 400)
+    }, 600)
   }, [isDevPreviewMode, loadFromSupabase])
 
-  // Muat data real saat status auth berubah & bersihkan state saat logout
+  // Muat cache instan (0ms) lalu sinkronkan data real di latar belakang tanpa menahan UI
   useEffect(() => {
     if (isDevPreviewMode) {
-      setLoading(false)
+      setHasSynced(true)
       setError('')
       return
     }
-    if (authLoading) {
-      setLoading(true)
-      return
-    }
+    if (authLoading) return
     if (!profile) {
+      requestSeqRef.current += 1
+      hasCachedDataRef.current = false
       setState(createEmptySavingsState())
       setError('')
-      setLoading(false)
       setRefreshing(false)
+      setHasSynced(false)
       return
     }
-    void loadFromSupabase()
+
+    let cancelled = false
+    hasCachedDataRef.current = false
+
+    void loadSavingsCache(profile.userId, profile.role, profile.classId).then((cached) => {
+      if (cancelled || !mountedRef.current) return
+      if (cached && cached.classes.length > 0 && !hasCachedDataRef.current) {
+        hasCachedDataRef.current = true
+        setState(normalizeCachedSnapshot(cached))
+        setHasSynced(true)
+      }
+    })
+
+    void loadFromSupabase({ silent: true })
+
+    return () => {
+      cancelled = true
+    }
   }, [isDevPreviewMode, authLoading, profile?.userId, profile?.role, profile?.classId, loadFromSupabase])
 
-  // Langganan Supabase Realtime agar perubahan antar perangkat sinkron otomatis (tetap tunduk RLS)
+  // Langganan Supabase Realtime dengan delta patch langsung agar sinkronisasi
+  // antar perangkat tampil instan tanpa mengunduh ulang seluruh 9.000+ transaksi.
   useEffect(() => {
     if (isDevPreviewMode || !supabase || !profile) return
 
-    const tables = [
-      'classes',
-      'teachers',
-      'students',
-      'transactions',
-      'audit_logs',
-      'app_settings',
-      ...(profile.role === 'admin_tu' ? ['bank_deposits'] : []),
-    ]
+    const client = supabase
+    const isWali = profile.role === 'wali_kelas'
+    const lockedClassKey = isWali && profile.classId ? profile.classId.trim().toUpperCase() : null
+    const matchesWaliClass = (classId: unknown) => {
+      if (!lockedClassKey) return true
+      if (typeof classId !== 'string') return false
+      return classId.trim().toUpperCase() === lockedClassKey
+    }
 
-    const channel = supabase.channel(`tabsis-sync-${profile.userId}`)
-    for (const table of tables) {
+    const channel = client.channel(`tabsis-sync-${profile.userId}`)
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'app_settings' },
+      (payload) => {
+        if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+          const row = payload.new as Partial<AppSettingsRow> | undefined
+          if (!row) return
+          setState((prev) => ({
+            ...prev,
+            academicYear: row.academic_year ?? prev.academicYear,
+            lastSyncedAt: row.last_synced_at ?? prev.lastSyncedAt,
+          }))
+        }
+      },
+    )
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'classes' },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const oldId = (payload.old as { id?: string } | undefined)?.id
+          if (!oldId) {
+            scheduleSilentRefresh()
+            return
+          }
+          setState((prev) => ({
+            ...prev,
+            classes: prev.classes.filter((c) => c.id !== oldId),
+          }))
+          return
+        }
+        const row = payload.new as ClassRow | undefined
+        if (!row?.id) {
+          scheduleSilentRefresh()
+          return
+        }
+        if (!matchesWaliClass(row.id)) return
+        const mapped = mapClassRow(row)
+        setState((prev) => ({
+          ...prev,
+          classes: sortClassesAsc([...prev.classes.filter((c) => c.id !== mapped.id), mapped]),
+        }))
+      },
+    )
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'teachers' },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const oldId = (payload.old as { id?: string } | undefined)?.id
+          if (!oldId) {
+            scheduleSilentRefresh()
+            return
+          }
+          setState((prev) => ({
+            ...prev,
+            teachers: prev.teachers.filter((t) => t.id !== oldId),
+          }))
+          return
+        }
+        const row = payload.new as TeacherRow | undefined
+        if (!row?.id) {
+          scheduleSilentRefresh()
+          return
+        }
+        if (!matchesWaliClass(row.class_id)) return
+        const mapped = mapTeacherRow(row)
+        setState((prev) => ({
+          ...prev,
+          teachers: sortTeachersAsc([...prev.teachers.filter((t) => t.id !== mapped.id), mapped]),
+        }))
+      },
+    )
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'students' },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const oldId = (payload.old as { id?: string } | undefined)?.id
+          if (!oldId) {
+            scheduleSilentRefresh()
+            return
+          }
+          setState((prev) => ({
+            ...prev,
+            students: prev.students.filter((s) => s.id !== oldId),
+            transactions: prev.transactions.filter((tx) => tx.studentId !== oldId),
+          }))
+          return
+        }
+        const row = payload.new as StudentRow | undefined
+        if (!row?.id) {
+          scheduleSilentRefresh()
+          return
+        }
+        if (!matchesWaliClass(row.class_id)) {
+          setState((prev) => ({
+            ...prev,
+            students: prev.students.filter((s) => s.id !== row.id),
+          }))
+          return
+        }
+        const todayWib = getTodayWib()
+        setState((prev) => {
+          const existing = prev.students.find((s) => s.id === row.id)
+          const savedToday = existing
+            ? existing.savedToday
+            : computeSavedTodayForStudent(prev.transactions, row.id, todayWib)
+          const mapped = mapStudentRow(row, savedToday)
+          return {
+            ...prev,
+            students: sortStudentsAsc([...prev.students.filter((s) => s.id !== mapped.id), mapped]),
+          }
+        })
+      },
+    )
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'transactions' },
+      (payload) => {
+        const todayWib = getTodayWib()
+        if (payload.eventType === 'DELETE') {
+          const oldId = (payload.old as { id?: string } | undefined)?.id
+          if (!oldId) {
+            scheduleSilentRefresh()
+            return
+          }
+          setState((prev) => {
+            const removed = prev.transactions.find((t) => t.id === oldId)
+            const nextTxs = prev.transactions.filter((t) => t.id !== oldId)
+            const nextStudents = removed
+              ? prev.students.map((s) =>
+                  s.id === removed.studentId
+                    ? { ...s, savedToday: computeSavedTodayForStudent(nextTxs, s.id, todayWib) }
+                    : s,
+                )
+              : prev.students
+            return {
+              ...prev,
+              lastSyncedAt: new Date().toISOString(),
+              students: nextStudents,
+              transactions: nextTxs,
+            }
+          })
+          return
+        }
+
+        const row = payload.new as TransactionRow | undefined
+        if (!row?.id) {
+          scheduleSilentRefresh()
+          return
+        }
+        if (!matchesWaliClass(row.class_id)) return
+        const mapped = mapTransactionRow(row, todayWib)
+        setState((prev) => {
+          const nextTxs = [mapped, ...prev.transactions.filter((t) => t.id !== mapped.id)].sort(
+            compareTransactionsDesc,
+          )
+          const nextStudents = prev.students.map((s) =>
+            s.id === mapped.studentId
+              ? { ...s, savedToday: computeSavedTodayForStudent(nextTxs, s.id, todayWib) }
+              : s,
+          )
+          return {
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            students: nextStudents,
+            transactions: nextTxs,
+          }
+        })
+      },
+    )
+
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'audit_logs' },
+      (payload) => {
+        if (payload.eventType === 'DELETE') return
+        const row = payload.new as (AuditLogRow & { class_id?: string | null }) | undefined
+        if (!row?.id) {
+          scheduleSilentRefresh()
+          return
+        }
+        if (isWali && row.class_id && !matchesWaliClass(row.class_id)) return
+        const mapped = mapAuditLogRow(row)
+        setState((prev) => ({
+          ...prev,
+          auditLogs: sortAuditsDesc([...prev.auditLogs.filter((a) => a.id !== mapped.id), mapped]),
+        }))
+      },
+    )
+
+    if (!isWali) {
       channel.on(
         'postgres_changes',
-        { event: '*', schema: 'public', table },
-        () => {
-          scheduleSilentRefresh()
+        { event: '*', schema: 'public', table: 'bank_deposits' },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const oldId = (payload.old as { id?: string } | undefined)?.id
+            if (!oldId) {
+              scheduleSilentRefresh()
+              return
+            }
+            setState((prev) => ({
+              ...prev,
+              bankDeposits: prev.bankDeposits.filter((b) => b.id !== oldId),
+            }))
+            return
+          }
+          const row = payload.new as BankDepositRow | undefined
+          if (!row?.id) {
+            scheduleSilentRefresh()
+            return
+          }
+          const mapped = mapBankDepositRow(row)
+          setState((prev) => ({
+            ...prev,
+            bankDeposits: sortBankDepositsDesc([
+              ...prev.bankDeposits.filter((b) => b.id !== mapped.id),
+              mapped,
+            ]),
+          }))
         },
       )
     }
+
     channel.subscribe()
 
     return () => {
@@ -530,9 +907,9 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         window.clearTimeout(refreshTimerRef.current)
         refreshTimerRef.current = null
       }
-      void supabase?.removeChannel(channel)
+      void client.removeChannel(channel)
     }
-  }, [isDevPreviewMode, profile?.userId, profile?.role, scheduleSilentRefresh])
+  }, [isDevPreviewMode, profile?.userId, profile?.role, profile?.classId, scheduleSilentRefresh])
 
   const refresh = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -1796,6 +2173,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       backendMode,
       loading,
       refreshing,
+      hasSynced,
       error,
       refresh,
       ...derived,
@@ -1827,6 +2205,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       backendMode,
       loading,
       refreshing,
+      hasSynced,
       error,
       refresh,
       derived,

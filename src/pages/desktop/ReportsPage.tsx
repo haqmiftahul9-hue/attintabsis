@@ -107,12 +107,12 @@ export function ReportsPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Rekap &amp; Laporan
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Ringkasan saldo, arus kas, dan ekspor Excel lengkap per kelas, per siswa, serta riwayat tabungan untuk backup.
           </p>
         </div>
@@ -205,7 +205,7 @@ export function ReportsPage() {
         </article>
       </section>
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <h2 className="text-[0.875rem] font-semibold text-on-surface">Distribusi Saldo per Kelas</h2>
           <div className="no-print flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">

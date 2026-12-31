@@ -28,13 +28,13 @@ export interface DbErr {
 
 export type DbResult<T = undefined> = DbOk<T> | DbErr
 
-interface AppSettingsRow {
+export interface AppSettingsRow {
   school_name: string
   academic_year: string
   last_synced_at: string
 }
 
-interface ClassRow {
+export interface ClassRow {
   id: string
   name: string
   grade: number
@@ -44,7 +44,7 @@ interface ClassRow {
   room: string
 }
 
-interface TeacherRow {
+export interface TeacherRow {
   id: string
   name: string
   short_name: string
@@ -53,7 +53,7 @@ interface TeacherRow {
   class_name: string
 }
 
-interface StudentRow {
+export interface StudentRow {
   id: string
   nis: string
   name: string
@@ -63,10 +63,10 @@ interface StudentRow {
   parent_name: string
   parent_phone: string
   active: boolean
-  saved_today: boolean
+  saved_today?: boolean
 }
 
-interface TransactionRow {
+export interface TransactionRow {
   id: string
   receipt_no: string
   student_id: string
@@ -88,7 +88,7 @@ interface TransactionRow {
   is_today?: boolean
 }
 
-interface AuditLogRow {
+export interface AuditLogRow {
   id: string
   action: AuditAction
   transaction_id: string
@@ -105,7 +105,7 @@ interface AuditLogRow {
   acknowledged: boolean
 }
 
-interface BankDepositRow {
+export interface BankDepositRow {
   id: string
   month_key: string
   deposit_date: string
@@ -153,7 +153,7 @@ export function mapTeacherRow(r: TeacherRow): Teacher {
   }
 }
 
-export function mapStudentRow(r: StudentRow): Student {
+export function mapStudentRow(r: StudentRow, savedTodayOverride?: boolean): Student {
   return {
     id: r.id,
     nis: r.nis,
@@ -164,8 +164,37 @@ export function mapStudentRow(r: StudentRow): Student {
     parentName: r.parent_name,
     parentPhone: r.parent_phone,
     active: Boolean(r.active),
-    savedToday: Boolean(r.saved_today),
+    savedToday: savedTodayOverride !== undefined ? savedTodayOverride : Boolean(r.saved_today),
   }
+}
+
+export function compareTransactionsDesc(a: Transaction, b: Transaction): number {
+  const da = a.transactionDate || a.createdAt.slice(0, 10)
+  const db = b.transactionDate || b.createdAt.slice(0, 10)
+  if (da !== db) return da < db ? 1 : -1
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1
+  if (a.id !== b.id) return a.id < b.id ? 1 : -1
+  return 0
+}
+
+function buildSavedTodaySet(txs: Transaction[], todayWib: string): Set<string> {
+  const set = new Set<string>()
+  for (const tx of txs) {
+    if (tx.type === 'Setor' && (tx.transactionDate || tx.createdAt.slice(0, 10)) === todayWib) {
+      set.add(tx.studentId)
+    }
+  }
+  return set
+}
+
+function mergeTransactionsUnique(groups: Transaction[][]): Transaction[] {
+  const map = new Map<string, Transaction>()
+  for (const list of groups) {
+    for (const tx of list) {
+      map.set(tx.id, tx)
+    }
+  }
+  return Array.from(map.values()).sort(compareTransactionsDesc)
 }
 
 export function mapTransactionRow(r: TransactionRow, todayWib = getTodayWib()): Transaction {
@@ -266,8 +295,9 @@ function formatDbError(err: unknown, fallback: string): DbErr {
 }
 
 /**
- * Mengambil seluruh baris tabel/view secara bertahap per 1.000 baris agar
- * tidak terpotong batas default PostgREST Supabase (max_rows = 1000).
+ * Mengambil seluruh baris tabel secara paralel per 1.000 baris (batch 0 dengan
+ * count: 'exact', lalu seluruh sisa halaman diambil serentak via Promise.all)
+ * agar tidak memblokir loading dengan loop berurutan.
  */
 async function fetchAllRows<T>(
   table: string,
@@ -278,9 +308,53 @@ async function fetchAllRows<T>(
     return { ok: false, error: 'Koneksi Supabase belum dikonfigurasi.' }
   }
 
-  const all: T[] = []
-  let from = 0
+  let firstQuery = supabase.from(table).select(selectColumns, { count: 'exact' })
+  for (const ord of orders) {
+    firstQuery = firstQuery.order(ord.column, { ascending: ord.ascending })
+  }
+  const { data: firstData, error: firstError, count } = await firstQuery.range(0, PAGE_BATCH_SIZE - 1)
+  if (firstError) {
+    return formatDbError(firstError, `Gagal memuat data dari ${table}.`)
+  }
 
+  const firstBatch = (firstData ?? []) as unknown as T[]
+  if (firstBatch.length < PAGE_BATCH_SIZE) {
+    return { ok: true, data: firstBatch }
+  }
+
+  const totalCount = typeof count === 'number' && count > firstBatch.length ? count : null
+  if (totalCount !== null) {
+    const remainingStarts: number[] = []
+    for (let from = PAGE_BATCH_SIZE; from < totalCount; from += PAGE_BATCH_SIZE) {
+      remainingStarts.push(from)
+    }
+
+    const client = supabase
+    const restResults = await Promise.all(
+      remainingStarts.map(async (from) => {
+        let query = client.from(table).select(selectColumns)
+        for (const ord of orders) {
+          query = query.order(ord.column, { ascending: ord.ascending })
+        }
+        const { data, error } = await query.range(from, from + PAGE_BATCH_SIZE - 1)
+        if (error) {
+          return formatDbError(error, `Gagal memuat data dari ${table}.`)
+        }
+        return { ok: true as const, data: (data ?? []) as unknown as T[] }
+      }),
+    )
+
+    const all = [...firstBatch]
+    for (const res of restResults) {
+      if (!res.ok) return res
+      all.push(...res.data)
+    }
+    return { ok: true, data: all }
+  }
+
+  // Fallback jika header count tidak tersedia
+  const all = [...firstBatch]
+  let from = PAGE_BATCH_SIZE
   while (true) {
     let query = supabase.from(table).select(selectColumns)
     for (const ord of orders) {
@@ -295,15 +369,33 @@ async function fetchAllRows<T>(
     if (batch.length < PAGE_BATCH_SIZE) break
     from += PAGE_BATCH_SIZE
   }
-
   return { ok: true, data: all }
 }
 
-export async function fetchSavingsSnapshot(role: UserRole): Promise<DbResult<SavingsSnapshot>> {
+const TRANSACTION_SELECT_COLUMNS =
+  'id, receipt_no, student_id, student_name, student_nis, class_id, class_name, type, amount, original_amount, edited, edit_reason, actor_name, actor_role, status, note, transaction_date, created_at'
+
+const STUDENT_SELECT_COLUMNS =
+  'id, nis, name, class_id, class_name, balance, parent_name, parent_phone, active'
+
+/**
+ * Pengambilan data 2 tahap agar UI tampil secepat mungkin:
+ * 1) Tahap awal (onPartialReady): semua master data (kelas, wali, siswa, audit,
+ *    setor bank), 1.000 transaksi terbaru, serta transaksi berstatus Menunggu.
+ * 2) Tahap akhir (return): seluruh riwayat transaksi diambil paralel (Promise.all)
+ *    lalu digabungkan tanpa duplikasi.
+ */
+export async function fetchSavingsSnapshotProgressive(
+  role: UserRole,
+  opts?: {
+    onPartialReady?: (partial: SavingsSnapshot) => void
+    isCancelled?: () => boolean
+  },
+): Promise<DbResult<SavingsSnapshot>> {
   if (!supabase) {
     return { ok: false, error: 'Koneksi Supabase belum dikonfigurasi.' }
   }
-
+  const client = supabase
   const todayWib = getTodayWib()
 
   const [
@@ -311,11 +403,12 @@ export async function fetchSavingsSnapshot(role: UserRole): Promise<DbResult<Sav
     classesRes,
     teachersRes,
     studentsRes,
-    transactionsRes,
+    txFirstRes,
+    pendingTxRes,
     auditLogsRes,
     bankDepositsRes,
   ] = await Promise.all([
-    supabase
+    client
       .from('app_settings')
       .select('school_name, academic_year, last_synced_at')
       .eq('id', 1)
@@ -334,23 +427,28 @@ export async function fetchSavingsSnapshot(role: UserRole): Promise<DbResult<Sav
       [{ column: 'class_name', ascending: true }],
     ),
     fetchAllRows<StudentRow>(
-      'students_v',
-      'id, nis, name, class_id, class_name, balance, parent_name, parent_phone, active, saved_today',
+      'students',
+      STUDENT_SELECT_COLUMNS,
       [
         { column: 'class_name', ascending: true },
         { column: 'name', ascending: true },
         { column: 'id', ascending: true },
       ],
     ),
-    fetchAllRows<TransactionRow>(
-      'transactions_v',
-      'id, receipt_no, student_id, student_name, student_nis, class_id, class_name, type, amount, original_amount, edited, edit_reason, actor_name, actor_role, status, note, transaction_date, created_at, is_today',
-      [
-        { column: 'transaction_date', ascending: false },
-        { column: 'created_at', ascending: false },
-        { column: 'id', ascending: false },
-      ],
-    ),
+    client
+      .from('transactions')
+      .select(TRANSACTION_SELECT_COLUMNS, { count: 'exact' })
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(0, PAGE_BATCH_SIZE - 1),
+    client
+      .from('transactions')
+      .select(TRANSACTION_SELECT_COLUMNS)
+      .eq('status', 'Menunggu')
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
     fetchAllRows<AuditLogRow>(
       'audit_logs',
       'id, action, transaction_id, receipt_no, student_name, student_nis, class_name, actor_name, actor_role, previous_amount, new_amount, reason, created_at, acknowledged',
@@ -372,29 +470,110 @@ export async function fetchSavingsSnapshot(role: UserRole): Promise<DbResult<Sav
       : Promise.resolve<DbResult<BankDepositRow[]>>({ ok: true, data: [] }),
   ])
 
+  if (opts?.isCancelled?.()) {
+    return { ok: false, error: 'Dibatalkan.' }
+  }
+
   if (settingsRes.error) {
     return formatDbError(settingsRes.error, 'Gagal memuat pengaturan sekolah dari Supabase.')
   }
   if (!classesRes.ok) return classesRes
   if (!teachersRes.ok) return teachersRes
   if (!studentsRes.ok) return studentsRes
-  if (!transactionsRes.ok) return transactionsRes
+  if (txFirstRes.error) {
+    return formatDbError(txFirstRes.error, 'Gagal memuat transaksi dari Supabase.')
+  }
   if (!auditLogsRes.ok) return auditLogsRes
   if (!bankDepositsRes.ok) return bankDepositsRes
+
+  const academicYear = settingsRes.data?.academic_year ?? 'TA 2026/2027'
+  const lastSyncedAt = settingsRes.data?.last_synced_at ?? new Date().toISOString()
+  const classes = classesRes.data.map(mapClassRow)
+  const teachers = teachersRes.data.map(mapTeacherRow)
+  const auditLogs = auditLogsRes.data.map(mapAuditLogRow)
+  const bankDeposits = bankDepositsRes.data.map(mapBankDepositRow)
+
+  const firstTxRows = (txFirstRes.data ?? []) as unknown as TransactionRow[]
+  const pendingRows = pendingTxRes.error
+    ? []
+    : ((pendingTxRes.data ?? []) as unknown as TransactionRow[])
+  const initialTxs = mergeTransactionsUnique([
+    firstTxRows.map((r) => mapTransactionRow(r, todayWib)),
+    pendingRows.map((r) => mapTransactionRow(r, todayWib)),
+  ])
+  const savedTodayIds = buildSavedTodaySet(initialTxs, todayWib)
+  const students = studentsRes.data.map((r) => mapStudentRow(r, savedTodayIds.has(r.id)))
+
+  const totalTxCount = typeof txFirstRes.count === 'number' ? txFirstRes.count : firstTxRows.length
+  const hasMoreTx = firstTxRows.length >= PAGE_BATCH_SIZE && totalTxCount > firstTxRows.length
+
+  const partialSnapshot: SavingsSnapshot = {
+    academicYear,
+    lastSyncedAt,
+    classes,
+    teachers,
+    students,
+    transactions: initialTxs,
+    auditLogs,
+    bankDeposits,
+  }
+
+  if (!hasMoreTx) {
+    return { ok: true, data: partialSnapshot }
+  }
+
+  // Kirim data tahap 1 segera agar halaman tidak menunggu sisa batch transaksi historis
+  opts?.onPartialReady?.(partialSnapshot)
+
+  const remainingStarts: number[] = []
+  for (let from = PAGE_BATCH_SIZE; from < totalTxCount; from += PAGE_BATCH_SIZE) {
+    remainingStarts.push(from)
+  }
+
+  const restResults = await Promise.all(
+    remainingStarts.map(async (from) => {
+      const { data, error } = await client
+        .from('transactions')
+        .select(TRANSACTION_SELECT_COLUMNS)
+        .order('transaction_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, from + PAGE_BATCH_SIZE - 1)
+      if (error) {
+        return formatDbError(error, 'Gagal memuat riwayat transaksi lanjutan.')
+      }
+      return {
+        ok: true as const,
+        data: ((data ?? []) as unknown as TransactionRow[]).map((r) => mapTransactionRow(r, todayWib)),
+      }
+    }),
+  )
+
+  if (opts?.isCancelled?.()) {
+    return { ok: false, error: 'Dibatalkan.' }
+  }
+
+  const restGroups: Transaction[][] = [initialTxs]
+  for (const res of restResults) {
+    if (!res.ok) return res
+    restGroups.push(res.data)
+  }
+
+  const allTransactions = mergeTransactionsUnique(restGroups)
+  const fullSavedTodayIds = buildSavedTodaySet(allTransactions, todayWib)
 
   return {
     ok: true,
     data: {
-      academicYear: settingsRes.data?.academic_year ?? 'TA 2026/2027',
-      lastSyncedAt: settingsRes.data?.last_synced_at ?? new Date().toISOString(),
-      classes: classesRes.data.map(mapClassRow),
-      teachers: teachersRes.data.map(mapTeacherRow),
-      students: studentsRes.data.map(mapStudentRow),
-      transactions: transactionsRes.data.map((r) => mapTransactionRow(r, todayWib)),
-      auditLogs: auditLogsRes.data.map(mapAuditLogRow),
-      bankDeposits: bankDepositsRes.data.map(mapBankDepositRow),
+      ...partialSnapshot,
+      students: studentsRes.data.map((r) => mapStudentRow(r, fullSavedTodayIds.has(r.id))),
+      transactions: allTransactions,
     },
   }
+}
+
+export async function fetchSavingsSnapshot(role: UserRole): Promise<DbResult<SavingsSnapshot>> {
+  return fetchSavingsSnapshotProgressive(role)
 }
 
 export async function rpcRecordTransaction(params: {

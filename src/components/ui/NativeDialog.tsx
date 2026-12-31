@@ -86,12 +86,15 @@ export function NativeDialog({
     pressedOutsideRef.current = false
   }
 
+  const hasCustomMaxWidth = /\bmax-w-/.test(className)
   const variantClass =
     variant === 'sheet'
       ? 'dialog-sheet'
       : variant === 'drawer'
         ? 'dialog-drawer'
-        : 'dialog-modal w-[calc(100%-1.5rem)] max-w-md sm:w-[calc(100%-2rem)]'
+        : hasCustomMaxWidth
+          ? 'dialog-modal'
+          : 'dialog-modal w-[calc(100%-1.5rem)] max-w-md sm:w-[calc(100%-2rem)]'
 
   return (
     <dialog

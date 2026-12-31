@@ -170,12 +170,12 @@ export function BankDepositsPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Setor Tabungan ke Bank
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Catat dan pantau penyetoran uang tunai (cash) tabungan siswa ke bank setiap bulan.
           </p>
         </div>
@@ -292,7 +292,7 @@ export function BankDepositsPage() {
       </section>
 
       {/* Table 1: Monthly Tracking Matrix */}
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-outline px-4 py-3">
           <div>
             <h2 className="text-[0.875rem] font-semibold text-on-surface">
@@ -399,7 +399,7 @@ export function BankDepositsPage() {
       </section>
 
       {/* Table 2: Bank Deposit History */}
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-[0.875rem] font-semibold text-on-surface">

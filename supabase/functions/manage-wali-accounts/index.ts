@@ -258,6 +258,14 @@ Deno.serve(async (req: Request) => {
       corsHeaders,
     )
   }
+  const accessToken = authHeader.replace(/^Bearer\s+/i, '').trim()
+  if (!accessToken) {
+    return jsonResponse(
+      { error: 'Token sesi tidak valid. Silakan masuk kembali.', code: 'unauthorized' },
+      401,
+      corsHeaders,
+    )
+  }
 
   try {
     // 1. Verifikasi JWT pemanggil menggunakan client terbatas user (bukan service_role)
@@ -269,7 +277,7 @@ Deno.serve(async (req: Request) => {
     const {
       data: { user: caller },
       error: callerError,
-    } = await supabaseCaller.auth.getUser()
+    } = await supabaseCaller.auth.getUser(accessToken)
 
     if (callerError || !caller) {
       return jsonResponse(

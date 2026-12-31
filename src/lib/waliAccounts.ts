@@ -264,7 +264,7 @@ async function parseInvokeError(err: unknown): Promise<{ message: string; code?:
     if (maybeErr.name === 'FunctionsFetchError') {
       return {
         message:
-          'Tidak dapat terhubung ke fungsi server akun wali kelas. Pastikan Edge Function "manage-wali-accounts" sudah di-deploy dan koneksi internet stabil.',
+          'Edge Function "manage-wali-accounts" belum dapat dijangkau. Jika fungsi belum di-deploy di Supabase, browser akan memblokir permintaan ini (CORS/404). Deploy fungsi tersebut lalu klik Coba Muat Ulang.',
         code: 'network',
       }
     }

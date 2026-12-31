@@ -81,12 +81,12 @@ export function BatchPromotionPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Kenaikan Kelas Massal
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Pindahkan rombongan belajar secara serentak untuk tahun ajaran berikutnya. Saldo setiap siswa tetap utuh.
           </p>
         </div>
@@ -112,7 +112,7 @@ export function BatchPromotionPage() {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <div className="border-b border-outline bg-surface px-4 py-2.5 text-[0.75rem] font-medium text-on-surface-muted">
           Pemetaan kelas asal ke kelas tujuan ({state.academicYear})
         </div>

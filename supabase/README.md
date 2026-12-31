@@ -37,11 +37,12 @@ Jangan letakkan `role` di `user_metadata` karena `user_metadata` dapat diubah ol
 
 ## 3. Deploy Edge Function `manage-wali-accounts`
 
-Pastikan Supabase CLI sudah terpasang dan login (`supabase login`), lalu hubungkan proyek dan deploy:
+Jalankan perintah berikut dari root proyek (bisa menggunakan `npx supabase` tanpa instalasi global, atau `supabase` jika sudah terpasang global):
 
 ```bash
-supabase link --project-ref <project-ref>
-supabase functions deploy manage-wali-accounts --no-verify-jwt
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase functions deploy manage-wali-accounts --no-verify-jwt
 ```
 
 ### Secret opsional pada Edge Function

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Bell,
@@ -27,6 +27,7 @@ import { StudentFormDialog } from '@/components/ui/StudentFormDialog'
 import { DeleteStudentDialog } from '@/components/ui/DeleteStudentDialog'
 import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
+import { LogoutConfirmDialog } from '@/components/ui/LogoutConfirmDialog'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
 import { useAuth } from '@/context/AuthContext'
@@ -51,7 +52,7 @@ type WaliTab = 'beranda' | 'input' | 'riwayat' | 'siswa' | 'rekap'
 export function WaliKelasMobilePage() {
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
-  const { state, loading, error, refresh, recordBulkDeposits, setActiveTeacherClass } = useSavings()
+  const { state, hasSynced, error, refresh, recordBulkDeposits, setActiveTeacherClass } = useSavings()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -73,13 +74,27 @@ export function WaliKelasMobilePage() {
   const actorName = profile?.role === 'wali_kelas' ? profile.displayName : activeClass.teacherShortName
   const hasRealClass = state.classes.some((c) => c.id === activeClass.id)
 
-  const handleLogout = async () => {
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const inputListTopRef = useRef<HTMLDivElement>(null)
+  const historyListTopRef = useRef<HTMLDivElement>(null)
+  const studentListTopRef = useRef<HTMLDivElement>(null)
+  const monthlyListTopRef = useRef<HTMLDivElement>(null)
+  const dailyListTopRef = useRef<HTMLDivElement>(null)
+
+  const handleConfirmLogout = async () => {
+    setLogoutConfirmOpen(false)
     await signOut()
     notify({
       message: profile ? 'Berhasil keluar dari akun' : 'Menuju halaman login',
       tone: 'info',
     })
     navigate('/login', { replace: true })
+  }
+
+  const switchTab = (nextTab: WaliTab) => {
+    if (tab === nextTab) return
+    setTab(nextTab)
+    window.scrollTo(0, 0)
   }
 
   const [tab, setTab] = useState<WaliTab>('beranda')
@@ -93,6 +108,7 @@ export function WaliKelasMobilePage() {
   const [historyPage, setHistoryPage] = useState(1)
   const [studentSearch, setStudentSearch] = useState('')
   const [studentPage, setStudentPage] = useState(1)
+  const [monthlyPage, setMonthlyPage] = useState(1)
   const [summaryPage, setSummaryPage] = useState(1)
 
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -229,6 +245,13 @@ export function WaliKelasMobilePage() {
     return Array.from(map.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey))
   }, [classTransactions])
 
+  const totalMonthlyPages = Math.max(1, Math.ceil(monthlySummary.length / DEFAULT_PAGE_SIZE))
+  const safeMonthlyPage = Math.min(monthlyPage, totalMonthlyPages)
+  const pagedMonthlySummary = monthlySummary.slice(
+    (safeMonthlyPage - 1) * DEFAULT_PAGE_SIZE,
+    safeMonthlyPage * DEFAULT_PAGE_SIZE,
+  )
+
   const totalSummaryPages = Math.max(1, Math.ceil(dailySummary.length / DEFAULT_PAGE_SIZE))
   const safeSummaryPage = Math.min(summaryPage, totalSummaryPages)
   const pagedDailySummary = dailySummary.slice(
@@ -339,6 +362,7 @@ export function WaliKelasMobilePage() {
     setInputPage(1)
     setHistoryPage(1)
     setStudentPage(1)
+    setMonthlyPage(1)
     setSummaryPage(1)
     setClassPickerOpen(false)
   }
@@ -346,51 +370,59 @@ export function WaliKelasMobilePage() {
   const showQuickList = tab === 'beranda' || tab === 'input'
 
   return (
-    <div className="min-h-dvh w-full bg-surface-muted sm:py-6">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-surface sm:min-h-[52rem] sm:overflow-hidden sm:rounded-lg sm:border sm:border-outline">
+    <div className="min-h-dvh w-full bg-[#F9F9FB] sm:py-6">
+      <div className="card-shadow mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between bg-[#F9F9FB] sm:min-h-[52rem] sm:overflow-hidden sm:rounded-[32px] sm:border sm:border-slate-100">
         {/* TOP HEADER */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-outline bg-surface-card px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[0.875rem] font-semibold text-on-surface">
-              Halo, {activeClass.teacherShortName}
-            </h1>
-            {isLockedToClass ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted">
-                Kelas {activeClass.name}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setClassPickerOpen(true)}
-                aria-label={`Ganti kelas, saat ini Wali Kelas ${activeClass.name}`}
-                className="shrink-0 whitespace-nowrap rounded-full border border-outline bg-surface-muted px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:border-outline-strong hover:text-on-surface"
-              >
-                Kelas {activeClass.name}
-              </button>
-            )}
+        <header
+          className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-100 bg-white/95 backdrop-blur-sm px-4 py-3.5"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4c0519] text-white shadow-md shadow-rose-900/15">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M2 6.5H14" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="11.25" cy="9.5" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-[0.875rem] font-bold tracking-tight text-slate-900">
+                Halo, {activeClass.teacherShortName}
+              </h1>
+              {isLockedToClass ? (
+                <span className="inline-block whitespace-nowrap text-[0.6875rem] font-semibold text-rose-700">
+                  Wali Kelas {activeClass.name}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setClassPickerOpen(true)}
+                  aria-label={`Ganti kelas, saat ini Wali Kelas ${activeClass.name}`}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[0.6875rem] font-bold text-[#4c0519] transition-colors hover:bg-rose-100"
+                >
+                  Kelas {activeClass.name}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="hidden rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums min-[380px]:inline">
-              {formatDateKeyShort(selectedDate)}
-            </span>
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
               aria-label={`Notifikasi, ${classAudits.length} log aktivitas`}
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-surface-muted transition-colors hover:bg-surface-muted hover:text-on-surface"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-100 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {classAudits.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-audit" aria-hidden="true" />
+                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" aria-hidden="true" />
               )}
             </button>
             <button
               type="button"
-              onClick={() => void handleLogout()}
+              onClick={() => setLogoutConfirmOpen(true)}
               aria-label="Keluar dari akun"
               title="Keluar"
-              className="press-scale inline-flex h-8 w-8 items-center justify-center rounded-sm border border-outline bg-surface-card text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+              className="press-scale inline-flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -398,7 +430,7 @@ export function WaliKelasMobilePage() {
         </header>
 
         {/* MAIN CONTENT */}
-        <main key={tab} className="view-enter flex flex-1 flex-col gap-4 px-4 py-3.5">
+        <main className="flex flex-1 flex-col gap-4 px-4 py-4">
           {error && (
             <div
               role="alert"
@@ -419,15 +451,9 @@ export function WaliKelasMobilePage() {
             </div>
           )}
 
-          {loading ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-md border border-outline bg-surface-card px-6 py-16 text-on-surface-muted">
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              <p role="status" className="text-[0.8125rem] font-medium">
-                Memuat data kelas dari Supabase…
-              </p>
-            </div>
-          ) : !hasRealClass ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-6 py-16 text-center">
+          <div key={tab} className="tab-enter flex flex-1 flex-col gap-4">
+          {hasSynced && !hasRealClass ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 card-shadow rounded-[24px] border border-slate-100 bg-white px-6 py-16 text-center">
               <Users className="h-7 w-7 text-muted" aria-hidden="true" />
               <p className="text-[0.875rem] font-semibold text-on-surface">
                 Data kelas belum tersedia
@@ -441,29 +467,38 @@ export function WaliKelasMobilePage() {
           {tab === 'beranda' && (
             <section
               aria-label={`Ringkasan Saldo Kelas ${activeClass.name}`}
-              className="flex flex-col gap-3 rounded-md border border-outline bg-surface-card p-4"
+              className="brand-gradient relative flex flex-col gap-4 overflow-hidden rounded-[28px] p-5 text-white shadow-xl shadow-rose-950/15"
             >
-              <div className="flex flex-col gap-1">
-                <span className="text-[0.75rem] font-medium text-on-surface-muted">
-                  Total Saldo Kelas {activeClass.name}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-rose-400/20 blur-2xl"
+              />
+              <div className="relative z-10 flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[0.6875rem] font-bold uppercase tracking-widest text-rose-200/80">
+                    Total Saldo Kelas {activeClass.name}
+                  </span>
+                  <p className="text-[1.75rem] font-bold leading-[1.15] tracking-tight text-white tabular-nums">
+                    {formatRupiah(classBalance)}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[0.6875rem] font-semibold text-white tabular-nums backdrop-blur-sm">
+                  {formatDateKeyShort(selectedDate)}
                 </span>
-                <p className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-surface tabular-nums">
-                  {formatRupiah(classBalance)}
-                </p>
               </div>
 
-              <div className="grid grid-cols-2 divide-x divide-outline border-t border-outline pt-2.5">
-                <div className="flex flex-col gap-0.5 pr-3">
-                  <span className="text-[0.75rem] text-on-surface-muted">
+              <div className="relative z-10 grid grid-cols-2 gap-2.5">
+                <div className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
+                  <span className="text-[0.6875rem] font-medium text-rose-100/80">
                     {selectedDate === todayWib ? 'Setoran Hari Ini' : `Setoran ${formatDateKeyShort(selectedDate)}`}
                   </span>
-                  <span className="text-[0.875rem] font-semibold text-on-deposit-subtle tabular-nums">
+                  <span className="text-[0.9375rem] font-bold text-emerald-200 tabular-nums">
                     {formatRupiah(selectedDateTotal, { signed: true })}
                   </span>
                 </div>
-                <div className="flex flex-col gap-0.5 pl-3">
-                  <span className="text-[0.75rem] text-on-surface-muted">Siswa Menabung</span>
-                  <span className="text-[0.875rem] font-semibold text-on-surface tabular-nums">
+                <div className="flex flex-col gap-0.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
+                  <span className="text-[0.6875rem] font-medium text-rose-100/80">Siswa Menabung</span>
+                  <span className="text-[0.9375rem] font-bold text-white tabular-nums">
                     {savedTodayCount} / {classStudents.length}
                   </span>
                 </div>
@@ -473,7 +508,7 @@ export function WaliKelasMobilePage() {
 
           {showQuickList && (
             <section aria-label="Input Setoran Tabungan" className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div ref={inputListTopRef} className="flex scroll-mt-20 items-center justify-between gap-2">
                 <h2 className="text-[0.875rem] font-semibold text-on-surface">
                   {selectedDate === todayWib ? 'Input Cepat Hari Ini' : 'Input Setoran per Tanggal'}
                 </h2>
@@ -481,7 +516,7 @@ export function WaliKelasMobilePage() {
               </div>
 
               {/* Saving Date Picker */}
-              <div className="flex flex-col gap-1.5 rounded-md border border-outline bg-surface-card p-3">
+              <div className="flex flex-col gap-1.5 card-shadow rounded-[24px] border border-slate-100 bg-white p-3">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="wali-saving-date"
@@ -558,7 +593,7 @@ export function WaliKelasMobilePage() {
               </div>
 
               {/* Inset Grouped List (Paginated 10/page) */}
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="card-shadow overflow-hidden rounded-[24px] border border-slate-100 bg-white">
                 {visibleStudents.length === 0 ? (
                   <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
                     Siswa tidak ditemukan.
@@ -626,7 +661,10 @@ export function WaliKelasMobilePage() {
                   currentPage={safeInputPage}
                   totalItems={filteredStudents.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setInputPage}
+                  onPageChange={(nextPage) => {
+                    setInputPage(nextPage)
+                    inputListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
                   itemLabel="siswa"
                   compact
                 />
@@ -636,7 +674,7 @@ export function WaliKelasMobilePage() {
 
           {tab === 'riwayat' && (
             <section aria-label="Riwayat transaksi kelas" className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div ref={historyListTopRef} className="flex scroll-mt-20 items-center justify-between gap-2">
                 <h2 className="text-[0.875rem] font-semibold text-on-surface">
                   Riwayat Kelas {activeClass.name}
                 </h2>
@@ -733,7 +771,7 @@ export function WaliKelasMobilePage() {
                 Ketuk <strong>Edit</strong> atau <strong>Hapus</strong> untuk koreksi. Setiap perubahan tercatat di Log Aktivitas TU.
               </p>
 
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 {pagedHistoryTransactions.length === 0 ? (
                   <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
                     {historyDateFilter || historySearch
@@ -810,7 +848,10 @@ export function WaliKelasMobilePage() {
                   currentPage={safeHistoryPage}
                   totalItems={filteredHistoryTransactions.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setHistoryPage}
+                  onPageChange={(nextPage) => {
+                    setHistoryPage(nextPage)
+                    historyListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
                   itemLabel="transaksi"
                   compact
                 />
@@ -820,7 +861,7 @@ export function WaliKelasMobilePage() {
 
           {tab === 'siswa' && (
             <section aria-label={`Data Siswa Kelas ${activeClass.name}`} className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div ref={studentListTopRef} className="flex scroll-mt-20 items-center justify-between gap-2">
                 <div>
                   <h2 className="text-[0.875rem] font-semibold text-on-surface">
                     Siswa Kelas {activeClass.name}
@@ -854,7 +895,7 @@ export function WaliKelasMobilePage() {
                 />
               </label>
 
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 {pagedManagedStudents.length === 0 ? (
                   <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
                     Tidak ada siswa yang sesuai pencarian.
@@ -891,7 +932,7 @@ export function WaliKelasMobilePage() {
                               onClick={() => {
                                 setSearch(student.nis)
                                 setInputPage(1)
-                                setTab('input')
+                                switchTab('input')
                               }}
                               className="rounded-sm border border-outline bg-surface-card px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
                             >
@@ -925,7 +966,10 @@ export function WaliKelasMobilePage() {
                   currentPage={safeStudentPage}
                   totalItems={managedStudents.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setStudentPage}
+                  onPageChange={(nextPage) => {
+                    setStudentPage(nextPage)
+                    studentListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
                   itemLabel="siswa"
                   compact
                 />
@@ -935,7 +979,7 @@ export function WaliKelasMobilePage() {
 
           {tab === 'rekap' && (
             <section aria-label="Rekap tabungan kelas" className="flex flex-col gap-3">
-              <div className="rounded-md border border-outline bg-surface-card p-4">
+              <div className="card-shadow rounded-[24px] border border-slate-100 bg-white p-4">
                 <p className="text-[0.75rem] text-on-surface-muted">Partisipasi Menabung Hari Ini</p>
                 <p className="mt-1 text-[1.25rem] font-bold text-on-surface tabular-nums">
                   {Math.round((savedTodayCount / Math.max(1, classStudents.length)) * 100)}% siswa
@@ -954,17 +998,17 @@ export function WaliKelasMobilePage() {
               </div>
 
               {/* Rekap per Bulan */}
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div ref={monthlyListTopRef} className="scroll-mt-20 overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 <header className="border-b border-outline px-3.5 py-2.5">
                   <h2 className="text-[0.8125rem] font-semibold text-on-surface">Ringkasan per Bulan</h2>
                 </header>
-                {monthlySummary.length === 0 ? (
+                {pagedMonthlySummary.length === 0 ? (
                   <p className="px-3.5 py-4 text-center text-[0.75rem] text-muted">
                     Belum ada catatan tabungan.
                   </p>
                 ) : (
                   <div className="divide-y divide-outline">
-                    {monthlySummary.map((m) => (
+                    {pagedMonthlySummary.map((m) => (
                       <button
                         key={m.monthKey}
                         type="button"
@@ -972,7 +1016,7 @@ export function WaliKelasMobilePage() {
                           setHistoryMonthFilter(m.monthKey)
                           setHistoryDateFilter('')
                           setHistoryPage(1)
-                          setTab('riwayat')
+                          switchTab('riwayat')
                         }}
                         className="flex w-full items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-surface"
                       >
@@ -1000,10 +1044,22 @@ export function WaliKelasMobilePage() {
                     ))}
                   </div>
                 )}
+
+                <Pagination
+                  currentPage={safeMonthlyPage}
+                  totalItems={monthlySummary.length}
+                  pageSize={DEFAULT_PAGE_SIZE}
+                  onPageChange={(nextPage) => {
+                    setMonthlyPage(nextPage)
+                    monthlyListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
+                  itemLabel="bulan"
+                  compact
+                />
               </div>
 
               {/* Rekap per Tanggal Menabung */}
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div ref={dailyListTopRef} className="scroll-mt-20 overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 <header className="border-b border-outline px-3.5 py-2.5">
                   <h2 className="text-[0.8125rem] font-semibold text-on-surface">Ringkasan per Tanggal</h2>
                 </header>
@@ -1021,7 +1077,7 @@ export function WaliKelasMobilePage() {
                           setHistoryMonthFilter(d.dateKey.slice(0, 7))
                           setHistoryDateFilter(d.dateKey)
                           setHistoryPage(1)
-                          setTab('riwayat')
+                          switchTab('riwayat')
                         }}
                         className="flex w-full items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-surface"
                       >
@@ -1054,13 +1110,16 @@ export function WaliKelasMobilePage() {
                   currentPage={safeSummaryPage}
                   totalItems={dailySummary.length}
                   pageSize={DEFAULT_PAGE_SIZE}
-                  onPageChange={setSummaryPage}
+                  onPageChange={(nextPage) => {
+                    setSummaryPage(nextPage)
+                    dailyListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
                   itemLabel="tanggal"
                   compact
                 />
               </div>
 
-              <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+              <div className="overflow-hidden card-shadow rounded-[24px] border border-slate-100 bg-white">
                 <header className="flex items-center justify-between border-b border-outline px-3.5 py-2.5">
                   <h2 className="text-[0.8125rem] font-semibold text-on-surface">Saldo Tertinggi</h2>
                   <button
@@ -1102,8 +1161,8 @@ export function WaliKelasMobilePage() {
 
               <button
                 type="button"
-                onClick={() => void handleLogout()}
-                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-4 text-[0.8125rem] font-semibold text-on-withdrawal-subtle transition-colors hover:border-withdrawal-border hover:bg-withdrawal-subtle"
+                onClick={() => setLogoutConfirmOpen(true)}
+                className="press-scale inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-rose-50 px-4 text-[0.8125rem] font-bold text-rose-600 transition-colors hover:bg-rose-100"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Keluar dari Akun</span>
@@ -1112,17 +1171,18 @@ export function WaliKelasMobilePage() {
           )}
             </>
           )}
+          </div>
         </main>
 
         {/* STICKY CTA + BOTTOM NAVIGATION BAR */}
         <div className="sticky bottom-0 z-20 flex flex-col">
-          {showQuickList && hasRealClass && !loading && (
-            <div className="border-t border-outline/60 bg-surface px-4 pt-2 pb-2.5">
+          {showQuickList && hasRealClass && (
+            <div className="border-t border-slate-100 bg-[#F9F9FB]/95 px-4 pt-2.5 pb-2.5 backdrop-blur-sm">
               <button
                 type="button"
                 disabled={savingBulk}
                 onClick={() => void handleSaveBulk()}
-                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
+                className="press-scale inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#4c0519] px-4 text-[0.8125rem] font-bold text-white shadow-lg shadow-rose-900/20 hover:bg-[#3d0414] disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span className="tabular-nums">
@@ -1136,7 +1196,7 @@ export function WaliKelasMobilePage() {
 
           <nav
             aria-label="Navigasi Utama Wali Kelas"
-            className="grid grid-cols-5 border-t border-outline bg-surface-card px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="grid grid-cols-5 border-t border-slate-100 bg-white px-2 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
           >
             {(
               [
@@ -1154,13 +1214,19 @@ export function WaliKelasMobilePage() {
                   key={item.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setTab(item.id)}
-                  className={`flex min-h-[2.75rem] flex-col items-center justify-center gap-0.5 rounded-sm transition-colors ${
-                    active ? 'font-semibold text-on-surface' : 'font-medium text-muted hover:text-on-surface'
+                  onClick={() => switchTab(item.id)}
+                  className={`flex min-h-[2.875rem] flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                    active ? 'font-bold text-[#4c0519]' : 'font-semibold text-slate-400 hover:text-slate-700'
                   }`}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-                  <span className="text-[0.6875rem] leading-[1.2]">{item.label}</span>
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      active ? 'bg-rose-50 text-[#4c0519]' : 'bg-transparent'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
+                  </span>
+                  <span className="text-[0.6875rem] leading-[1.1]">{item.label}</span>
                 </button>
               )
             })}
@@ -1301,6 +1367,14 @@ export function WaliKelasMobilePage() {
         </div>
       </NativeDialog>
       )}
+
+      <LogoutConfirmDialog
+        open={logoutConfirmOpen}
+        userName={actorName}
+        roleLabel={`Wali Kelas ${activeClass.name}`}
+        onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleConfirmLogout}
+      />
     </div>
   )
 }

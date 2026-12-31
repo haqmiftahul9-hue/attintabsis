@@ -69,12 +69,12 @@ export function ReconciliationPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Rekonsiliasi Kas Fisik
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Cocokkan uang tunai yang diserahkan Wali Kelas dengan catatan setoran sistem.
           </p>
         </div>
@@ -148,22 +148,24 @@ export function ReconciliationPage() {
       </section>
 
       {pendingTransactions.length === 0 ? (
-        <section className="flex flex-col items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-6 py-14 text-center">
-          <CheckCircle2 className="h-9 w-9 text-deposit" aria-hidden="true" />
-          <h2 className="text-[1rem] font-semibold text-on-surface">Seluruh Kas Telah Terverifikasi</h2>
-          <p className="max-w-md text-[0.8125rem] text-on-surface-muted">
+        <section className="card-shadow flex flex-col items-center justify-center gap-2.5 rounded-[32px] border border-slate-100 bg-white px-6 py-16 text-center">
+          <div className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <h2 className="text-[1.125rem] font-bold text-slate-900">Seluruh Kas Telah Terverifikasi</h2>
+          <p className="max-w-md text-[0.875rem] text-slate-500">
             Tidak ada setoran berstatus menunggu saat ini. Setoran baru dari Wali Kelas akan muncul otomatis di halaman ini.
           </p>
         </section>
       ) : (
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-5">
           {groupedPageByClass.map(([classId, group]) => {
             const classMeta = classTotalsMap.get(classId) ?? { count: group.items.length, total: 0 }
             return (
               <div
                 key={classId}
                 aria-label={`Setoran belum verifikasi kelas ${group.className}`}
-                className="overflow-hidden rounded-md border border-outline bg-surface-card"
+                className="card-shadow overflow-hidden rounded-[28px] border border-slate-100 bg-white"
               >
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-surface px-4 py-3">
                   <div>

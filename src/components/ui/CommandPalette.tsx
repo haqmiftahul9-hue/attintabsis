@@ -67,7 +67,7 @@ export function CommandPalette({ open, onClose, onOpenNewTx, onOpenStudentLedger
       ariaLabel="Pencarian cepat perintah dan siswa"
       className="dialog-modal w-[calc(100%-1.5rem)] max-w-lg sm:w-[calc(100%-2rem)]"
     >
-      <div className="overflow-hidden rounded-lg border border-outline bg-surface-card text-on-surface shadow-[var(--shadow-overlay)]">
+      <div className="overflow-hidden rounded-[24px] border border-slate-100 bg-white text-slate-900 shadow-[var(--shadow-overlay)]">
         <div className="flex items-center border-b border-outline px-3.5 py-2.5">
           <Search className="mr-2.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <input

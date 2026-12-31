@@ -20,9 +20,9 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-3 bg-surface px-4 text-on-surface">
-        <Loader2 className="h-5 w-5 animate-spin text-on-surface-muted" aria-hidden="true" />
-        <p role="status" aria-live="polite" className="text-[0.8125rem] font-medium text-on-surface-muted">
+      <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-3 bg-[#F9F9FB] px-4 text-slate-900">
+        <Loader2 className="h-6 w-6 animate-spin text-[#4c0519]" aria-hidden="true" />
+        <p role="status" aria-live="polite" className="text-[0.8125rem] font-semibold text-slate-500">
           Memeriksa sesi masuk…
         </p>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
+  ArrowRight,
   Clock,
   Eye,
   EyeOff,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { getDefaultRouteForRole, useAuth } from '@/context/AuthContext'
-import { isValidUsernameFormat, normalizeUsername } from '@/lib/supabase'
+import { isValidLoginIdentifier, normalizeUsername } from '@/lib/supabase'
 
 function BrandMark({
   inverted = false,
@@ -27,12 +28,16 @@ function BrandMark({
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center ${
-        size === 'lg' ? 'h-10 w-10 rounded-xl' : 'h-8 w-8 rounded-md'
-      } ${inverted ? 'bg-on-primary text-primary' : 'bg-primary text-on-primary'}`}
+        size === 'lg' ? 'h-12 w-12 rounded-2xl' : 'h-10 w-10 rounded-xl'
+      } ${
+        inverted
+          ? 'bg-white/95 text-[#4c0519] shadow-lg shadow-rose-950/20'
+          : 'bg-[#4c0519] text-white shadow-lg shadow-rose-900/15'
+      }`}
     >
       <svg
-        width={size === 'lg' ? 18 : 16}
-        height={size === 'lg' ? 18 : 16}
+        width={size === 'lg' ? 22 : 18}
+        height={size === 'lg' ? 22 : 18}
         viewBox="0 0 16 16"
         fill="none"
         aria-hidden="true"
@@ -64,7 +69,6 @@ export function LoginPage() {
 
   const usernameId = 'login-username'
   const passwordId = 'login-password'
-  const usernameHintId = useId()
   const usernameErrorId = useId()
   const passwordErrorId = useId()
   const visibilityNoteId = useId()
@@ -98,15 +102,15 @@ export function LoginPage() {
     headingRef.current?.focus({ preventScroll: true })
   }, [])
 
-  // Selaraskan warna status bar mobile dengan hero obsidian (#09090B)
+  // Selaraskan warna status bar mobile dengan hero burgundy (#4C0519)
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) return
-    const previous = meta.getAttribute('content') ?? '#FAFAFA'
+    const previous = meta.getAttribute('content') ?? '#F9F9FB'
     const mq = window.matchMedia('(max-width: 63.99rem)')
 
     const syncThemeColor = () => {
-      meta.setAttribute('content', mq.matches ? '#09090B' : '#FFFFFF')
+      meta.setAttribute('content', mq.matches ? '#4C0519' : '#FFFFFF')
     }
 
     syncThemeColor()
@@ -153,10 +157,10 @@ export function LoginPage() {
   const validateUsername = (raw: string): string => {
     const normalized = normalizeUsername(raw)
     if (!normalized) {
-      return 'Masukkan username akun Anda.'
+      return 'Masukkan username atau email akun Anda.'
     }
-    if (!isValidUsernameFormat(raw)) {
-      return 'Gunakan huruf, angka, titik, atau tanda hubung (3–40 karakter tanpa spasi).'
+    if (!isValidLoginIdentifier(raw)) {
+      return 'Masukkan username atau alamat email yang valid.'
     }
     return ''
   }
@@ -255,9 +259,7 @@ export function LoginPage() {
     }
   }
 
-  const usernameDescribedBy = [usernameHintId, usernameError ? usernameErrorId : null]
-    .filter(Boolean)
-    .join(' ')
+  const usernameDescribedBy = usernameError ? usernameErrorId : undefined
 
   const passwordDescribedBy =
     [capsLockOn ? capsLockHintId : null, passwordError ? passwordErrorId : null]
@@ -265,104 +267,129 @@ export function LoginPage() {
       .join(' ') || undefined
 
   return (
-    <div className="auth-monolith flex min-h-dvh w-full flex-col lg:grid lg:grid-cols-[minmax(26rem,46%)_minmax(0,1fr)] lg:bg-surface-card lg:bg-none">
+    <div className="auth-monolith flex min-h-dvh w-full flex-col lg:grid lg:grid-cols-[minmax(28rem,50%)_minmax(0,1fr)] lg:bg-white lg:bg-none">
       {/* Mounted polite live region for blur/status announcements */}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only-clean">
         {politeAnnouncement}
       </div>
 
-      {/* Desktop Left Architectural Monolith (>= lg) */}
-      <aside className="auth-monolith hidden flex-col justify-between p-10 text-on-primary lg:m-3.5 lg:flex lg:rounded-2xl xl:p-14">
-        <div className="flex items-center gap-3">
+      {/* Desktop Left Branding Panel (>= lg) — Superdesign Burgundy Gradient */}
+      <aside className="brand-gradient relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex xl:p-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-[10%] -right-[10%] h-96 w-96 rounded-full bg-white/5 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-[6%] -left-[6%] h-72 w-72 rounded-full bg-rose-400/15 blur-2xl"
+        />
+
+        <div className="relative z-10 flex items-center gap-3.5">
           <BrandMark inverted />
-          <span className="text-[0.9375rem] font-semibold tracking-[-0.015em] text-on-primary">
-            Tabungan Siswa
-          </span>
+          <div className="flex flex-col leading-tight">
+            <span className="text-[1.0625rem] font-bold tracking-tight text-white">
+              Tabungan Siswa
+            </span>
+            <span className="text-[0.75rem] font-medium text-rose-100/75">
+              SDIT ATTIN SUMBAR
+            </span>
+          </div>
         </div>
 
-        <div className="my-auto flex max-w-[30rem] flex-col gap-10 py-10">
-          <div className="flex flex-col gap-4">
-            <h2 className="max-w-[14ch] text-[clamp(2rem,1.4rem+1.35vw,2.625rem)] font-semibold leading-[1.1] tracking-[-0.035em] text-on-primary [text-wrap:balance]">
-              Satu buku kas untuk setiap kelas.
+        <div className="relative z-10 my-auto flex max-w-lg flex-col gap-8 py-10">
+          <div className="space-y-5">
+            <h2 className="text-[clamp(2.125rem,1.5rem+1.6vw,3rem)] font-bold leading-[1.12] tracking-tight text-white [text-wrap:balance]">
+              Mengelola <span className="text-rose-300">tabungan</span> siswa kini lebih{' '}
+              <span className="text-rose-300">tertib</span>.
             </h2>
-            <p className="max-w-[38ch] text-[0.9375rem] leading-[1.6] text-[#A1A1AA] [text-wrap:pretty]">
-              Kelola setoran, penarikan, dan verifikasi kas harian SDIT ATTIN SUMBAR secara tertib, terpantau, dan terpisah per kelas.
+            <p className="max-w-[40ch] text-[1.0625rem] font-light leading-[1.6] text-rose-50/80 [text-wrap:pretty]">
+              Satu platform terpadu untuk pencatatan setoran, penarikan dana, rekonsiliasi kas harian, dan jejak audit per kelas secara akurat.
             </p>
           </div>
 
-          {/* Borderless tonal passbook specimen — grouped purely by space */}
-          <div className="auth-specimen rounded-xl p-6">
+          {/* Translucent passbook highlight card */}
+          <div className="auth-specimen rounded-[24px] p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[0.8125rem] font-semibold text-on-primary">
+              <span className="text-[0.8125rem] font-semibold text-white">
                 Buku Kas Digital
               </span>
-              <span className="auth-specimen-chip rounded-full px-2.5 py-1 font-mono text-[0.75rem] font-medium tabular-nums">
+              <span className="auth-specimen-chip rounded-full px-3 py-1 font-mono text-[0.75rem] font-medium tabular-nums">
                 TA 2026/2027
               </span>
             </div>
 
-            <div className="mt-6">
-              <p className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-on-primary">
+            <div className="mt-5">
+              <p className="text-[1.0625rem] font-bold tracking-tight text-white">
                 SDIT ATTIN SUMBAR
               </p>
-              <p className="mt-1 text-[0.8125rem] text-[#A1A1AA]">
-                Administrasi tabungan siswa terpadu
+              <p className="mt-1 text-[0.8125rem] text-rose-100/75">
+                Administrasi tabungan siswa terintegrasi
               </p>
             </div>
 
-            <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4">
+            <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5">
               <div className="min-w-0">
-                <dt className="text-[0.8125rem] font-medium text-[#E4E4E7]">Admin Tata Usaha</dt>
-                <dd className="mt-0.5 text-[0.75rem] text-[#A1A1AA]">Rekonsiliasi &amp; laporan</dd>
+                <dt className="text-[0.8125rem] font-semibold text-white">Admin Tata Usaha</dt>
+                <dd className="mt-0.5 text-[0.75rem] text-rose-100/75">Rekonsiliasi &amp; laporan</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-[0.8125rem] font-medium text-[#E4E4E7]">Wali Kelas</dt>
-                <dd className="mt-0.5 text-[0.75rem] text-[#A1A1AA]">Input setoran per kelas</dd>
+                <dt className="text-[0.8125rem] font-semibold text-white">Wali Kelas</dt>
+                <dd className="mt-0.5 text-[0.75rem] text-rose-100/75">Input setoran per kelas</dd>
               </div>
             </dl>
           </div>
         </div>
 
-        <footer className="flex items-center justify-between gap-4 text-[0.75rem] text-[#A1A1AA]">
-          <span className="font-medium text-[#D4D4D8]">SDIT ATTIN SUMBAR</span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#D4D4D8]" strokeWidth={1.75} aria-hidden="true" />
+        <footer className="relative z-10 flex items-center gap-4 text-[0.8125rem] text-rose-100/65">
+          <span>&copy; 2026 SDIT ATTIN SUMBAR</span>
+          <span aria-hidden="true" className="h-1 w-1 rounded-full bg-rose-100/35" />
+          <span className="inline-flex items-center gap-1.5 text-rose-100/80">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Akses berbasis peran</span>
           </span>
         </footer>
       </aside>
 
-      {/* Mobile App Hero (< lg) — ringkas, presisi sejajar dengan form di bawahnya */}
-      <header className="auth-mobile-hero shrink-0 pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-7 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] text-on-primary sm:px-8 sm:pt-[calc(2.5rem+env(safe-area-inset-top,0px))] sm:pb-8 lg:hidden">
-        <div className="mx-auto flex w-full max-w-[23.5rem] items-center gap-3.5">
-          <BrandMark inverted size="lg" />
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate text-[1.125rem] font-bold leading-[1.2] tracking-[-0.025em] text-on-primary">
-              Tabungan Siswa
-            </span>
-            <span className="mt-0.5 truncate text-[0.75rem] font-medium leading-[1.3] text-[#A1A1AA]">
-              SDIT ATTIN SUMBAR
-            </span>
+      {/* Mobile App Hero (< lg) */}
+      <header className="auth-mobile-hero relative shrink-0 overflow-hidden pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-7 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] text-white sm:px-8 sm:pt-[calc(2.5rem+env(safe-area-inset-top,0px))] sm:pb-8 lg:hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-rose-400/20 blur-2xl"
+        />
+        <div className="relative z-10 mx-auto flex w-full max-w-[26rem] flex-col gap-3">
+          <div className="flex items-center gap-3.5">
+            <BrandMark inverted size="lg" />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-[1.1875rem] font-bold leading-[1.2] tracking-tight text-white">
+                Tabungan Siswa
+              </span>
+              <span className="mt-0.5 truncate text-[0.75rem] font-medium leading-[1.3] text-rose-100/80">
+                SDIT ATTIN SUMBAR
+              </span>
+            </div>
           </div>
+          <p className="text-[0.8125rem] leading-[1.45] text-rose-50/85">
+            Portal pencatatan setoran, penarikan, dan verifikasi kas harian per kelas.
+          </p>
         </div>
       </header>
 
       {/* Right Column (Desktop) / Elevated Rounded Sheet (Mobile < lg) */}
-      <div className="auth-sheet auth-sheet-enter flex flex-1 flex-col justify-between bg-surface-card pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-7 sm:px-8 sm:pt-9 lg:min-h-dvh lg:p-0">
+      <div className="auth-sheet auth-sheet-enter flex flex-1 flex-col justify-between bg-white pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-8 sm:px-8 sm:pt-10 lg:min-h-dvh lg:p-0">
         {/* Centered Open Form */}
-        <main className="flex flex-1 flex-col items-center justify-start sm:justify-center lg:px-8 lg:py-12">
-          <div className="mx-auto w-full max-w-[23.5rem]">
-            <header className="mb-6 flex flex-col gap-1 lg:mb-8 lg:gap-1.5">
+        <main className="flex flex-1 flex-col items-center justify-start sm:justify-center lg:px-12 lg:py-16 xl:px-20">
+          <div className="mx-auto w-full max-w-md">
+            <header className="mb-8 flex flex-col gap-1.5 lg:mb-10">
               <h1
                 id="login-heading"
                 ref={headingRef}
                 tabIndex={-1}
-                className="text-[1.5rem] font-bold leading-[1.2] tracking-[-0.03em] text-on-surface outline-none lg:text-[1.625rem]"
+                className="text-[1.75rem] font-bold leading-[1.2] tracking-tight text-slate-900 outline-none lg:text-[2rem]"
               >
-                Masuk
+                Selamat datang kembali
               </h1>
-              <p className="text-[0.875rem] leading-[1.45] text-on-surface-muted lg:text-[0.9375rem]">
-                Akun Admin TU atau wali kelas.
+              <p className="text-[0.875rem] leading-[1.5] text-slate-500 lg:text-[0.9375rem]">
+                Masuk dengan aman ke portal Admin Tata Usaha atau Wali Kelas.
               </p>
             </header>
 
@@ -370,7 +397,7 @@ export function LoginPage() {
             {isLockedOut && (
               <div
                 role="status"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-audit-border bg-audit-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-on-audit-subtle"
+                className="mb-6 flex items-start gap-2.5 rounded-2xl border border-audit-border bg-audit-subtle px-4 py-3.5 text-[0.8125rem] leading-[1.45] text-on-audit-subtle"
               >
                 <Clock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <p className="min-w-0">
@@ -387,7 +414,7 @@ export function LoginPage() {
             {formError && !isLockedOut && (
               <div
                 role={formError.tone === 'error' ? 'alert' : 'status'}
-                className={`mb-5 flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[0.8125rem] leading-[1.45] ${
+                className={`mb-6 flex items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-[0.8125rem] leading-[1.45] ${
                   formError.tone === 'error'
                     ? 'border-withdrawal-border bg-withdrawal-subtle text-on-withdrawal-subtle'
                     : 'border-audit-border bg-audit-subtle text-on-audit-subtle'
@@ -408,19 +435,19 @@ export function LoginPage() {
               onSubmit={handleSubmit}
               noValidate
               aria-labelledby="login-heading"
-              className="flex flex-col gap-5"
+              className="space-y-6"
             >
-              {/* Username Field — Flutter / Konsta rounded filled input */}
-              <div className="flex flex-col gap-1.5">
+              {/* Username / Email Field */}
+              <div className="space-y-2">
                 <label
                   htmlFor={usernameId}
-                  className="w-fit text-[0.8125rem] font-semibold leading-[1.3] text-on-surface"
+                  className="ml-1 block w-fit text-[0.875rem] font-semibold leading-[1.3] text-slate-700"
                 >
-                  Username
+                  Username atau Email
                 </label>
                 <div className="relative flex items-center">
                   <UserRound
-                    className="pointer-events-none absolute start-3.5 h-[1.125rem] w-[1.125rem] shrink-0 text-muted"
+                    className="pointer-events-none absolute start-4 h-[1.125rem] w-[1.125rem] shrink-0 text-slate-400"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -430,13 +457,13 @@ export function LoginPage() {
                     name="username"
                     type="text"
                     required
-                    maxLength={40}
+                    maxLength={100}
                     autoComplete="username"
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="next"
-                    placeholder="contoh: 1madinah"
+                    placeholder="adminsd@attin.com atau 1madinah"
                     value={username}
                     aria-invalid={usernameError ? 'true' : 'false'}
                     aria-describedby={usernameDescribedBy}
@@ -446,20 +473,17 @@ export function LoginPage() {
                       if (formError) setFormError(null)
                     }}
                     onBlur={handleUsernameBlur}
-                    className={`auth-input min-h-[3.25rem] w-full rounded-xl border bg-surface-muted ps-11 pe-4 text-base leading-[1.4] text-on-surface placeholder:text-muted transition-[border-color,background-color] duration-150 sm:text-[0.9375rem] lg:min-h-12 lg:bg-surface lg:text-[0.875rem] ${
+                    className={`auth-input min-h-[3.25rem] w-full rounded-2xl border bg-slate-50 ps-12 pe-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 outline-none transition-all duration-150 sm:text-[0.9375rem] ${
                       usernameError
-                        ? 'border-withdrawal bg-surface-card focus-visible:outline-withdrawal'
-                        : 'border-[var(--color-input-border)] hover:border-on-surface-muted focus-visible:border-primary focus-visible:bg-surface-card'
+                        ? 'border-withdrawal bg-white focus:ring-4 focus:ring-rose-50'
+                        : 'border-slate-200 hover:border-slate-300 focus:border-rose-500 focus:bg-white focus:ring-4 focus:ring-rose-50'
                     }`}
                   />
                 </div>
-                <p id={usernameHintId} className="text-[0.75rem] leading-[1.4] text-on-surface-muted">
-                  Nama kelas tanpa spasi
-                </p>
                 {usernameError && (
                   <p
                     id={usernameErrorId}
-                    className="flex items-start gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-withdrawal-subtle"
+                    className="ml-1 flex items-start gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-withdrawal-subtle"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>{usernameError}</span>
@@ -468,26 +492,26 @@ export function LoginPage() {
               </div>
 
               {/* Password Field */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
+              <div className="space-y-2">
+                <div className="ml-1 flex items-center justify-between gap-2">
                   <label
                     htmlFor={passwordId}
-                    className="text-[0.8125rem] font-semibold leading-[1.3] text-on-surface"
+                    className="text-[0.875rem] font-semibold leading-[1.3] text-slate-700"
                   >
-                    Kata sandi
+                    Kata Sandi
                   </label>
                   <button
                     type="button"
                     onClick={() => setHelpOpen(true)}
-                    className="link-underline rounded-xs py-0.5 text-[0.75rem] font-medium text-on-surface-muted transition-colors hover:text-on-surface hover:underline"
+                    className="link-underline rounded-xs py-0.5 text-[0.75rem] font-bold text-rose-600 transition-colors hover:text-rose-700 hover:underline"
                   >
-                    Lupa kata sandi?
+                    Lupa?
                   </button>
                 </div>
 
                 <div className="relative flex items-center">
                   <Lock
-                    className="pointer-events-none absolute start-3.5 h-[1.125rem] w-[1.125rem] shrink-0 text-muted"
+                    className="pointer-events-none absolute start-4 h-[1.125rem] w-[1.125rem] shrink-0 text-slate-400"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -500,7 +524,7 @@ export function LoginPage() {
                     maxLength={128}
                     autoComplete="current-password"
                     enterKeyHint="done"
-                    placeholder="Masukkan kata sandi"
+                    placeholder="••••••••"
                     value={password}
                     aria-invalid={passwordError ? 'true' : 'false'}
                     aria-describedby={passwordDescribedBy}
@@ -512,10 +536,10 @@ export function LoginPage() {
                       if (formError) setFormError(null)
                     }}
                     onBlur={handlePasswordBlur}
-                    className={`auth-input min-h-[3.25rem] w-full rounded-xl border bg-surface-muted ps-11 pe-12 text-base leading-[1.4] text-on-surface placeholder:text-muted transition-[border-color,background-color] duration-150 sm:text-[0.9375rem] lg:min-h-12 lg:bg-surface lg:text-[0.875rem] ${
+                    className={`auth-input min-h-[3.25rem] w-full rounded-2xl border bg-slate-50 ps-12 pe-12 py-3.5 text-base text-slate-900 placeholder:text-slate-400 outline-none transition-all duration-150 sm:text-[0.9375rem] ${
                       passwordError
-                        ? 'border-withdrawal bg-surface-card focus-visible:outline-withdrawal'
-                        : 'border-[var(--color-input-border)] hover:border-on-surface-muted focus-visible:border-primary focus-visible:bg-surface-card'
+                        ? 'border-withdrawal bg-white focus:ring-4 focus:ring-rose-50'
+                        : 'border-slate-200 hover:border-slate-300 focus:border-rose-500 focus:bg-white focus:ring-4 focus:ring-rose-50'
                     }`}
                   />
                   <button
@@ -524,12 +548,12 @@ export function LoginPage() {
                     aria-pressed={showPassword}
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     aria-describedby={visibilityNoteId}
-                    className="absolute end-1.5 inline-flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-muted transition-colors hover:bg-surface-card hover:text-on-surface lg:h-9 lg:w-9 lg:hover:bg-surface-muted"
+                    className="absolute end-2 inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-[1.125rem] w-[1.125rem] lg:h-4 lg:w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <EyeOff className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.75} aria-hidden="true" />
                     ) : (
-                      <Eye className="h-[1.125rem] w-[1.125rem] lg:h-4 lg:w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <Eye className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.75} aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -541,7 +565,7 @@ export function LoginPage() {
                 {capsLockOn && (
                   <p
                     id={capsLockHintId}
-                    className="flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-audit-subtle"
+                    className="ml-1 flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-audit-subtle"
                   >
                     <Info className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>Caps Lock sedang aktif.</span>
@@ -551,7 +575,7 @@ export function LoginPage() {
                 {passwordError && (
                   <p
                     id={passwordErrorId}
-                    className="flex items-start gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-withdrawal-subtle"
+                    className="ml-1 flex items-start gap-1.5 text-[0.75rem] font-medium leading-[1.4] text-on-withdrawal-subtle"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>{passwordError}</span>
@@ -559,15 +583,15 @@ export function LoginPage() {
                 )}
               </div>
 
-              {/* Primary Action — Flutter FilledButton / Konsta Button Large */}
+              {/* Primary Action */}
               <button
                 type="submit"
                 disabled={isSubmitting || isLockedOut}
-                className="press-scale mt-2 inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[0.9375rem] font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-12 lg:text-[0.875rem]"
+                className="group inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl bg-[#4c0519] px-5 py-4 text-[0.9375rem] font-bold text-white shadow-lg shadow-rose-900/20 transition-all hover:bg-[#3d0414] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
                     <span>Memverifikasi…</span>
                   </>
                 ) : isLockedOut ? (
@@ -578,14 +602,32 @@ export function LoginPage() {
                     </span>
                   </>
                 ) : (
-                  <span>Masuk</span>
+                  <>
+                    <span>Masuk ke Dashboard</span>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </>
                 )}
               </button>
             </form>
 
+            {/* Authorized Access Divider */}
+            <div className="relative my-8">
+              <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                <div className="w-full border-t border-slate-100" />
+              </div>
+              <div className="relative flex justify-center text-[0.6875rem] uppercase">
+                <span className="bg-white px-4 font-bold tracking-widest text-slate-400">
+                  Akses Terotorisasi
+                </span>
+              </div>
+            </div>
+
             {/* Quiet Status & Dev Preview Link */}
-            <div className="mt-5 flex items-center justify-between gap-3 text-[0.75rem] text-on-surface-muted">
-              <span className="inline-flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-[0.75rem] text-slate-600">
+              <span className="inline-flex items-center gap-2 font-medium">
                 <span
                   className={`inline-block h-2 w-2 shrink-0 rounded-full ${
                     isConfigured ? 'bg-deposit' : 'bg-audit'
@@ -593,25 +635,25 @@ export function LoginPage() {
                   aria-hidden="true"
                 />
                 <span>
-                  {isConfigured ? 'Server siap' : 'Menunggu .env'}
+                  {isConfigured ? 'Server Supabase terhubung' : 'Menunggu konfigurasi .env'}
                 </span>
               </span>
 
               {isDevPreviewMode && (
                 <Link
                   to="/"
-                  className="link-underline rounded-xs py-1 font-medium text-on-surface underline hover:text-on-surface-muted"
+                  className="link-underline rounded-xs font-bold text-[#4c0519] underline hover:text-rose-700"
                 >
-                  Pratinjau
+                  Pratinjau Lokal
                 </Link>
               )}
             </div>
           </div>
         </main>
 
-        {/* Discreet Bottom Line (Desktop only — mobile hero already shows school name) */}
-        <footer className="hidden items-center justify-between gap-4 px-10 py-5 text-[0.75rem] text-on-surface-muted lg:flex">
-          <span>SDIT ATTIN SUMBAR</span>
+        {/* Discreet Bottom Line (Desktop only) */}
+        <footer className="hidden items-center justify-between gap-4 border-t border-slate-100 px-10 py-5 text-[0.75rem] text-slate-400 lg:flex">
+          <span className="font-semibold text-slate-500">SDIT ATTIN SUMBAR</span>
           <span>Portal internal administrasi tabungan siswa</span>
         </footer>
       </div>
@@ -622,15 +664,17 @@ export function LoginPage() {
         onClose={() => setHelpOpen(false)}
         labelledBy="login-help-title"
       >
-        <div className="rounded-2xl border border-outline bg-surface-card p-5 text-on-surface shadow-[var(--shadow-overlay)]">
-          <header className="mb-3 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <HelpCircle className="mt-0.5 h-5 w-5 shrink-0 text-on-surface-muted" strokeWidth={1.75} aria-hidden="true" />
+        <div className="rounded-[28px] border border-slate-100 bg-white p-6 text-slate-900 shadow-[var(--shadow-overlay)]">
+          <header className="mb-4 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#4c0519]">
+                <HelpCircle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </div>
               <div>
-                <h2 id="login-help-title" className="text-[1rem] font-semibold tracking-[-0.015em]">
+                <h2 id="login-help-title" className="text-[1.0625rem] font-bold tracking-tight">
                   Bantuan Akses Akun
                 </h2>
-                <p className="mt-0.5 text-[0.75rem] text-on-surface-muted">
+                <p className="mt-0.5 text-[0.75rem] text-slate-500">
                   Pemulihan kata sandi dikelola terpusat demi keamanan data siswa.
                 </p>
               </div>
@@ -639,32 +683,36 @@ export function LoginPage() {
               type="button"
               onClick={() => setHelpOpen(false)}
               aria-label="Tutup bantuan akses akun"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline text-on-surface-muted transition-colors hover:bg-surface-muted hover:text-on-surface"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </header>
 
-          <dl className="divide-y divide-outline rounded-xl border border-outline bg-surface text-[0.8125rem]">
-            <div className="px-3.5 py-3">
-              <dt className="font-semibold text-on-surface">Wali Kelas</dt>
-              <dd className="mt-0.5 leading-[1.5] text-on-surface-muted">
-                Username menggunakan nama kelas huruf kecil tanpa spasi (contoh: <code className="font-mono text-[0.75rem] text-on-surface">1madinah</code>). Jika lupa kata sandi, hubungi Admin Tata Usaha untuk reset kata sandi kelas Anda.
+          <dl className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-slate-50 text-[0.8125rem]">
+            <div className="px-4 py-3.5">
+              <dt className="font-bold text-slate-900">Wali Kelas</dt>
+              <dd className="mt-1 leading-[1.55] text-slate-600">
+                Username menggunakan nama kelas huruf kecil tanpa spasi (contoh:{' '}
+                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[0.75rem] text-[#4c0519]">
+                  1madinah
+                </code>
+                ). Jika lupa kata sandi, hubungi Admin Tata Usaha untuk reset kata sandi kelas Anda.
               </dd>
             </div>
-            <div className="px-3.5 py-3">
-              <dt className="font-semibold text-on-surface">Admin Tata Usaha</dt>
-              <dd className="mt-0.5 leading-[1.5] text-on-surface-muted">
+            <div className="px-4 py-3.5">
+              <dt className="font-bold text-slate-900">Admin Tata Usaha</dt>
+              <dd className="mt-1 leading-[1.55] text-slate-600">
                 Reset kata sandi dilakukan melalui dashboard autentikasi Supabase oleh pengelola sistem sekolah.
               </dd>
             </div>
           </dl>
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-5 flex justify-end">
             <button
               type="button"
               onClick={() => setHelpOpen(false)}
-              className="press-scale inline-flex h-10 items-center justify-center rounded-xl bg-primary px-5 text-[0.8125rem] font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+              className="inline-flex h-11 items-center justify-center rounded-2xl bg-[#4c0519] px-6 text-[0.8125rem] font-bold text-white shadow-md shadow-rose-900/15 transition-all hover:bg-[#3d0414] active:scale-[0.98]"
             >
               Mengerti
             </button>

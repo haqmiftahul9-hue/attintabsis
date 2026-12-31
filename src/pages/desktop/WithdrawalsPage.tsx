@@ -97,19 +97,19 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
   return (
     <>
       <header>
-        <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+        <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
           Penarikan Dana
         </h1>
-        <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+        <p className="mt-0.5 text-[0.875rem] text-slate-500">
           Loket pencairan tabungan siswa dengan validasi saldo otomatis dan bukti struk.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Form Panel */}
         <section
           aria-labelledby="withdraw-form-title"
-          className="min-w-0 rounded-md border border-outline bg-surface-card p-4 xl:col-span-4"
+          className="card-shadow min-w-0 rounded-[32px] border border-slate-100 bg-white p-6 xl:col-span-4"
         >
           <h2 id="withdraw-form-title" className="text-[0.875rem] font-semibold text-on-surface">
             Formulir Penarikan

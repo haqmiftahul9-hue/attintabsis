@@ -22,30 +22,30 @@ export function TransactionsPage({ onOpenNewTx, onPrintReceipt }: TransactionsPa
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Transaksi Harian
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500">
             Seluruh arus setoran dan penarikan siswa beserta status verifikasi kas fisik.
           </p>
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
           <button
             type="button"
             onClick={() => onOpenNewTx('Setor')}
-            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-outline bg-surface-card px-3 text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted sm:flex-none"
+            className="press-scale inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-[0.8125rem] font-bold text-slate-700 hover:bg-slate-50 sm:flex-none"
           >
-            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Input Setoran
           </button>
           <button
             type="button"
             onClick={() => onOpenNewTx('Tarik')}
-            className="press-scale inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover sm:flex-none"
+            className="press-scale inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#4c0519] px-5 text-[0.8125rem] font-bold text-white shadow-lg shadow-rose-900/15 hover:bg-[#3d0414] sm:flex-none"
           >
-            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Penarikan Dana
           </button>
         </div>

@@ -10,12 +10,13 @@ import {
 import type { Session, User } from '@supabase/supabase-js'
 import {
   isSupabaseConfigured,
-  isValidUsernameFormat,
+  isValidLoginIdentifier,
+  loginIdentifierToAuthEmail,
   normalizeUsername,
   sanitizeInternalRedirect,
   supabase,
-  usernameToAuthEmail,
 } from '@/lib/supabase'
+import { clearSavingsCache } from '@/lib/savingsCache'
 
 export type UserRole = 'admin_tu' | 'wali_kelas'
 
@@ -165,25 +166,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: sessionData } = await client.auth.getSession()
         if (!active) return
-        if (!sessionData.session) {
+        const localSession = sessionData.session
+        if (!localSession) {
           setSession(null)
           setProfile(null)
           setLoading(false)
+          return
+        }
+
+        // Tampilkan aplikasi segera dari sesi lokal (tanpa menahan layar "Memeriksa sesi masuk…")
+        // sambil memverifikasi token secara paralel di latar belakang.
+        const optimisticProfile = extractProfileFromUser(localSession.user)
+        setSession(optimisticProfile ? localSession : null)
+        setProfile(optimisticProfile)
+        setLoading(false)
+
+        if (!optimisticProfile) {
+          await client.auth.signOut({ scope: 'local' }).catch(() => undefined)
+          await clearSavingsCache()
           return
         }
 
         const { data: userData, error: userError } = await client.auth.getUser()
         if (!active) return
-        if (userError || !userData.user) {
-          setSession(null)
-          setProfile(null)
-          setLoading(false)
+
+        if (userError) {
+          const isAuthRejection =
+            userError.status === 401 ||
+            userError.status === 403 ||
+            userError.status === 404 ||
+            /invalid|expired|not found|banned|deleted|session_not_found|jwt/i.test(userError.message ?? '')
+          if (isAuthRejection) {
+            setSession(null)
+            setProfile(null)
+            await client.auth.signOut({ scope: 'local' }).catch(() => undefined)
+            await clearSavingsCache()
+          }
           return
         }
 
-        const nextProfile = extractProfileFromUser(userData.user)
-        setSession(nextProfile ? sessionData.session : null)
-        setProfile(nextProfile)
+        if (!userData.user) {
+          setSession(null)
+          setProfile(null)
+          await client.auth.signOut({ scope: 'local' }).catch(() => undefined)
+          await clearSavingsCache()
+          return
+        }
+
+        const verifiedProfile = extractProfileFromUser(userData.user)
+        if (!verifiedProfile) {
+          setSession(null)
+          setProfile(null)
+          await client.auth.signOut({ scope: 'local' }).catch(() => undefined)
+          await clearSavingsCache()
+          return
+        }
+
+        setProfile((prev) => {
+          if (
+            prev &&
+            prev.userId === verifiedProfile.userId &&
+            prev.role === verifiedProfile.role &&
+            prev.classId === verifiedProfile.classId &&
+            prev.username === verifiedProfile.username &&
+            prev.displayName === verifiedProfile.displayName
+          ) {
+            return prev
+          }
+          return verifiedProfile
+        })
       } catch {
         if (!active) return
         setSession(null)
@@ -260,7 +311,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const username = normalizeUsername(rawUsername)
-      if (!isValidUsernameFormat(username) || rawPassword.length === 0 || rawPassword.length > 128) {
+      if (!isValidLoginIdentifier(username) || rawPassword.length === 0 || rawPassword.length > 128) {
         const nextGuard = registerFailedAttempt()
         if (nextGuard.lockoutUntil > Date.now()) {
           return {
@@ -278,7 +329,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const email = usernameToAuthEmail(username)
+        const email = loginIdentifierToAuthEmail(username)
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password: rawPassword,
@@ -358,6 +409,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     setSession(null)
     setProfile(null)
+    await clearSavingsCache()
     if (supabase) {
       try {
         await supabase.auth.signOut()

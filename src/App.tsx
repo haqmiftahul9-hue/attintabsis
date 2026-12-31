@@ -24,7 +24,10 @@ function DesktopRoutes() {
     <DesktopLayout>
       {({ openNewTx, openReceipt }) => (
         <Routes>
-          <Route index element={<DashboardPage onPrintReceipt={openReceipt} />} />
+          <Route
+            index
+            element={<DashboardPage onOpenNewTx={openNewTx} onPrintReceipt={openReceipt} />}
+          />
           <Route
             path="transaksi"
             element={<TransactionsPage onOpenNewTx={openNewTx} onPrintReceipt={openReceipt} />}

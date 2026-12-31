@@ -163,29 +163,29 @@ export function TrendChart() {
   const totalWd = dataset.data.reduce((sum, d) => sum + d.withdrawal, 0)
 
   return (
-    <article className="flex h-full min-w-0 flex-col justify-between gap-4 rounded-md border border-outline bg-surface-card p-4">
+    <article className="card-shadow flex h-full min-w-0 flex-col justify-between gap-5 rounded-[32px] border border-slate-100 bg-white p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h2 id={titleId} className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 id={titleId} className="text-[1rem] font-bold tracking-tight text-slate-900">
               {dataset.title}
             </h2>
-            <span className="text-[0.75rem] text-muted">{dataset.subtitle}</span>
+            <span className="text-[0.75rem] font-medium text-slate-400">{dataset.subtitle}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-[0.75rem] text-on-surface-muted">
+          <div className="flex flex-wrap items-center gap-4 text-[0.75rem] text-slate-500">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-deposit" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-deposit" aria-hidden="true" />
               <span>
-                Setoran <span className="font-semibold text-on-surface tabular-nums">({formatRupiahShort(totalDep * 1_000_000)})</span>
+                Setoran <span className="font-bold text-slate-900 tabular-nums">({formatRupiahShort(totalDep * 1_000_000)})</span>
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 rounded-[2px]">
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 rounded-sm">
                 <rect width="10" height="10" fill="var(--color-withdrawal)" />
                 <path d="M-2,10 L10,-2 M4,12 L12,4" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
               </svg>
               <span>
-                Penarikan <span className="font-semibold text-on-surface tabular-nums">({formatRupiahShort(totalWd * 1_000_000)})</span>
+                Penarikan <span className="font-bold text-slate-900 tabular-nums">({formatRupiahShort(totalWd * 1_000_000)})</span>
               </span>
             </span>
           </div>
@@ -195,7 +195,7 @@ export function TrendChart() {
         <div
           role="tablist"
           aria-label="Periode grafik tren"
-          className="inline-flex shrink-0 items-center rounded-md border border-outline bg-surface p-0.5"
+          className="inline-flex shrink-0 items-center rounded-xl border border-slate-100 bg-[#F9F9FB] p-1"
         >
           {PERIODS.map((p, idx) => {
             const selected = p === period
@@ -214,10 +214,10 @@ export function TrendChart() {
                   setPeriod(p)
                   setActiveIndex(null)
                 }}
-                className={`rounded-xs px-2.5 py-1 text-[0.75rem] leading-[1.2] transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-[0.75rem] leading-[1.2] transition-all ${
                   selected
-                    ? 'border border-outline bg-surface-card font-semibold text-on-surface'
-                    : 'border border-transparent font-medium text-on-surface-muted hover:text-on-surface'
+                    ? 'bg-[#4c0519] font-bold text-white shadow-sm'
+                    : 'font-semibold text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {p}
@@ -337,9 +337,9 @@ export function TrendChart() {
                   y={baseY - depH}
                   width={barW}
                   height={depH}
-                  rx="2.5"
+                  rx="4"
                   fill="var(--color-deposit)"
-                  opacity={activeIndex !== null && !isHovered ? 0.55 : 1}
+                  opacity={activeIndex !== null && !isHovered ? 0.5 : 1}
                   className="transition-opacity duration-150"
                 />
                 {/* Withdrawal bar (rose with subtle hatch for WCAG 1.4.1 pattern distinction) */}
@@ -349,9 +349,9 @@ export function TrendChart() {
                     y={baseY - wdH}
                     width={barW}
                     height={wdH}
-                    rx="2.5"
+                    rx="4"
                     fill={`url(#${patternId})`}
-                    opacity={activeIndex !== null && !isHovered ? 0.55 : 1}
+                    opacity={activeIndex !== null && !isHovered ? 0.5 : 1}
                     className="transition-opacity duration-150"
                   />
                 )}

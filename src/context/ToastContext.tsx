@@ -80,7 +80,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               role={toast.tone === 'error' ? 'alert' : undefined}
-              className="pointer-events-auto flex w-full items-start gap-2.5 rounded-md border border-outline-strong bg-surface-card p-3 text-on-surface shadow-[var(--shadow-popover)]"
+              className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-slate-900 shadow-[var(--shadow-overlay)]"
             >
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${toneClasses}`} aria-hidden="true" />
               <div className="min-w-0 flex-1">

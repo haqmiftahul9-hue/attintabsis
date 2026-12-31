@@ -33,6 +33,18 @@ function isValidSupabaseUrl(value: string): boolean {
 export const isSupabaseConfigured =
   isValidSupabaseUrl(rawUrl) && rawPublishableKey.length >= 20
 
+/** Reference ID proyek Supabase (bukan rahasia) dari URL proyek untuk panduan deploy CLI. */
+export const supabaseProjectRef: string = (() => {
+  if (!isValidSupabaseUrl(rawUrl)) return ''
+  try {
+    const host = new URL(rawUrl).hostname
+    const match = host.match(/^([a-z0-9-]+)\.supabase\.co$/i)
+    return match ? match[1] : ''
+  } catch {
+    return ''
+  }
+})()
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(rawUrl, rawPublishableKey, {
       auth: {
@@ -53,13 +65,29 @@ export function normalizeUsername(raw: string): string {
 }
 
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,40}$/
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function isValidUsernameFormat(raw: string): boolean {
   return USERNAME_PATTERN.test(normalizeUsername(raw))
 }
 
+export function isValidLoginIdentifier(raw: string): boolean {
+  const normalized = normalizeUsername(raw)
+  if (!normalized || normalized.length > 100) return false
+  if (normalized.includes('@')) {
+    return EMAIL_PATTERN.test(normalized)
+  }
+  return USERNAME_PATTERN.test(normalized)
+}
+
 export function usernameToAuthEmail(rawUsername: string): string {
   return `${normalizeUsername(rawUsername)}@${AUTH_EMAIL_DOMAIN}`
+}
+
+export function loginIdentifierToAuthEmail(rawIdentifier: string): string {
+  const normalized = normalizeUsername(rawIdentifier)
+  if (normalized.includes('@')) return normalized
+  return `${normalized}@${AUTH_EMAIL_DOMAIN}`
 }
 
 /**

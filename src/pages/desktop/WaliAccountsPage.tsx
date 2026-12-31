@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   CheckCircle2,
+  Copy,
   Info,
   KeyRound,
   Loader2,
@@ -12,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   ShieldOff,
+  Terminal,
   Trash2,
   UserPlus,
 } from 'lucide-react'
@@ -28,8 +30,10 @@ import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
 import { formatFullDateTime } from '@/lib/format'
 import {
+  copyTextSafe,
   createWaliAccount,
   deleteWaliAccount,
+  EDGE_FUNCTION_NAME,
   fetchWaliAccounts,
   normalizeClassKey,
   resetWaliPassword,
@@ -37,6 +41,7 @@ import {
   suggestUsernameFromClass,
   updateWaliAccount,
 } from '@/lib/waliAccounts'
+import { supabaseProjectRef } from '@/lib/supabase'
 import type {
   CreateWaliAccountInput,
   ServiceResult,
@@ -70,6 +75,16 @@ export function WaliAccountsPage() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [loadErrorCode, setLoadErrorCode] = useState<string | undefined>(undefined)
+
+  const deployCommand = useMemo(() => {
+    const ref = supabaseProjectRef || '<project-ref>'
+    return [
+      'npx supabase login',
+      `npx supabase link --project-ref ${ref}`,
+      `npx supabase functions deploy ${EDGE_FUNCTION_NAME} --no-verify-jwt`,
+    ].join('\n')
+  }, [])
 
   const [search, setSearch] = useState(() => searchParams.get('kelas') ?? '')
   const [statusFilter, setStatusFilter] = useState<AccountFilter>('Semua')
@@ -102,11 +117,13 @@ export function WaliAccountsPage() {
       if (opts?.silent) setRefreshing(true)
       else setLoading(true)
       setLoadError('')
+      setLoadErrorCode(undefined)
 
       try {
         const res = await fetchWaliAccounts(backendMode)
         if (!res.ok) {
           setLoadError(res.error)
+          setLoadErrorCode(res.code)
           return
         }
         setAccounts(res.data)
@@ -285,12 +302,12 @@ export function WaliAccountsPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-on-surface">
+          <h1 className="text-[1.5rem] font-bold tracking-tight text-slate-900">
             Akun Wali Kelas
           </h1>
-          <p className="mt-0.5 text-[0.8125rem] text-on-surface-muted tabular-nums">
+          <p className="mt-0.5 text-[0.875rem] text-slate-500 tabular-nums">
             {summary.activeCount} akun aktif dari {summary.totalClasses} kelas (1 kelas = 1 akun login).
           </p>
         </div>
@@ -377,7 +394,7 @@ export function WaliAccountsPage() {
         </article>
       </section>
 
-      <section className="overflow-hidden rounded-md border border-outline bg-surface-card">
+      <section className="card-shadow overflow-hidden rounded-[32px] border border-slate-100 bg-white">
         <search className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <label className="relative flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card sm:h-8 sm:w-64">
@@ -423,18 +440,68 @@ export function WaliAccountsPage() {
             </p>
           </div>
         ) : loadError ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <div className="flex max-w-md items-start gap-2.5 rounded-md border border-withdrawal-border bg-withdrawal-subtle px-4 py-3 text-start text-[0.8125rem] text-on-withdrawal-subtle">
+          <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+            <div className="flex w-full max-w-xl items-start gap-2.5 rounded-2xl border border-withdrawal-border bg-withdrawal-subtle px-4 py-3.5 text-start text-[0.8125rem] leading-[1.5] text-on-withdrawal-subtle">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p>{loadError}</p>
             </div>
+
+            {(loadErrorCode === 'network' || loadErrorCode === 'function_not_found') && (
+              <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-slate-50 p-4 text-start">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[0.8125rem] font-bold text-slate-900">
+                    <Terminal className="h-4 w-4 shrink-0 text-[#4c0519]" aria-hidden="true" />
+                    <span>Langkah Deploy Edge Function</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await copyTextSafe(deployCommand)
+                      notify({
+                        message: ok ? 'Perintah deploy disalin' : 'Gagal menyalin perintah',
+                        tone: ok ? 'success' : 'error',
+                      })
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.75rem] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Salin</span>
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[0.75rem] leading-[1.5] text-slate-600">
+                  Jalankan perintah berikut dari terminal root proyek untuk men-deploy{' '}
+                  <code className="rounded bg-white px-1 py-0.5 font-mono text-slate-800">
+                    {EDGE_FUNCTION_NAME}
+                  </code>{' '}
+                  ke proyek Supabase{' '}
+                  {supabaseProjectRef && (
+                    <code className="rounded bg-white px-1 py-0.5 font-mono font-semibold text-slate-800">
+                      {supabaseProjectRef}
+                    </code>
+                  )}
+                  :
+                </p>
+                <pre className="mt-2.5 overflow-x-auto rounded-xl border border-slate-200 bg-slate-900 p-3 font-mono text-[0.75rem] leading-[1.6] text-slate-100">
+                  {deployCommand}
+                </pre>
+                <p className="mt-2 text-[0.75rem] text-slate-500">
+                  Atau deploy langsung lewat Dashboard Supabase → <strong>Edge Functions</strong> → unggah file{' '}
+                  <code className="font-mono text-slate-700">
+                    supabase/functions/{EDGE_FUNCTION_NAME}/index.ts
+                  </code>{' '}
+                  dengan opsi <strong>Verify JWT</strong> dimatikan.
+                </p>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => void loadAccounts()}
-              className="press-scale inline-flex h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              disabled={refreshing}
+              onClick={() => void loadAccounts({ silent: true })}
+              className="press-scale inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-65"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{refreshing ? 'Memeriksa koneksi…' : 'Coba Muat Ulang'}</span>
             </button>
           </div>
         ) : (

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Search, ArrowUpDown, Printer, PencilLine, Check, Trash2 } from 'lucide-react'
 import { CashStatusBadge, TransactionTypeBadge } from '@/components/ui/StatusBadge'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
@@ -45,6 +45,7 @@ export function TransactionTable({
   const { state, verifyTransaction } = useSavings()
   const { notify } = useToast()
   const headingId = useId()
+  const sectionRef = useRef<HTMLElement>(null)
 
   const [search, setSearch] = useState('')
   const [classFilter, setClassFilter] = useState('Semua')
@@ -146,30 +147,31 @@ export function TransactionTable({
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby={headingId}
-      className="overflow-hidden rounded-md border border-outline bg-surface-card"
+      className="card-shadow scroll-mt-24 overflow-hidden rounded-[32px] border border-slate-100 bg-white"
     >
       {/* Toolbar: structured 2-row header so controls never leave awkward orphans */}
-      <search className="flex flex-col gap-2.5 border-b border-outline px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id={headingId} className="text-[0.875rem] font-semibold tracking-[-0.01em] text-on-surface">
+      <search className="flex flex-col gap-3.5 border-b border-slate-100 px-5 py-5 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 id={headingId} className="text-[1.0625rem] font-bold tracking-tight text-slate-900">
               {title}
             </h2>
-            <span className="whitespace-nowrap rounded-full border border-outline bg-surface px-2 py-0.5 text-[0.75rem] font-medium text-on-surface-muted tabular-nums">
+            <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[0.6875rem] font-bold text-slate-600 tabular-nums">
               {totalMatchingCount} transaksi
             </span>
           </div>
 
           {(filteredTotals.deposit > 0 || filteredTotals.withdrawal > 0) && (
-            <div className="inline-flex flex-wrap items-center gap-3 text-[0.75rem] font-semibold tabular-nums">
+            <div className="inline-flex flex-wrap items-center gap-3 text-[0.75rem] font-bold tabular-nums">
               {filteredTotals.deposit > 0 && (
-                <span className="whitespace-nowrap text-on-deposit-subtle">
+                <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
                   {formatRupiah(filteredTotals.deposit, { signed: true })}
                 </span>
               )}
               {filteredTotals.withdrawal > 0 && (
-                <span className="whitespace-nowrap text-on-withdrawal-subtle">
+                <span className="whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">
                   {formatRupiah(-filteredTotals.withdrawal, { signed: true })}
                 </span>
               )}
@@ -179,8 +181,8 @@ export function TransactionTable({
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {/* Search Input */}
-          <label className="relative col-span-2 flex h-9 w-full min-w-0 items-center rounded-sm border border-outline bg-surface px-2.5 focus-within:border-primary focus-within:bg-surface-card focus-within:ring-1 focus-within:ring-primary sm:h-8 sm:w-auto sm:min-w-[11rem] sm:max-w-[15rem] sm:flex-1">
-            <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+          <label className="relative col-span-2 flex h-10 w-full min-w-0 items-center rounded-xl border border-slate-200 bg-[#F9F9FB] px-3 transition-colors focus-within:border-rose-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-rose-50 sm:h-9 sm:w-auto sm:min-w-[11rem] sm:max-w-[15rem] sm:flex-1">
+            <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
             <input
               type="search"
               name="tableSearch"
@@ -191,7 +193,7 @@ export function TransactionTable({
               }}
               placeholder="Cari nama atau NIS…"
               aria-label="Cari nama siswa atau NIS dalam tabel"
-              className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-on-surface placeholder:text-muted focus:outline-none sm:text-[0.75rem]"
+              className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none sm:text-[0.75rem]"
             />
           </label>
 
@@ -203,7 +205,7 @@ export function TransactionTable({
               setClassFilter(e.target.value)
               setPage(1)
             }}
-            className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F9F9FB] px-3 text-base font-semibold text-slate-700 focus:border-rose-400 focus:bg-white focus:outline-none sm:h-9 sm:w-auto sm:text-[0.75rem]"
           >
             <option value="Semua">Semua Kelas</option>
             {state.classes.map((c) => (
@@ -225,7 +227,7 @@ export function TransactionTable({
               }
               setPage(1)
             }}
-            className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F9F9FB] px-3 text-base font-semibold text-slate-700 focus:border-rose-400 focus:bg-white focus:outline-none sm:h-9 sm:w-auto sm:text-[0.75rem]"
           >
             <option value="Semua">Semua Bulan</option>
             {availableMonths.map((ym) => (
@@ -248,7 +250,7 @@ export function TransactionTable({
               }
               setPage(1)
             }}
-            className={`h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2 text-base font-medium text-on-surface tabular-nums focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem] ${
+            className={`h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F9F9FB] px-3 text-base font-semibold text-slate-700 tabular-nums focus:border-rose-400 focus:bg-white focus:outline-none sm:h-9 sm:w-auto sm:text-[0.75rem] ${
               showStatusFilter ? '' : 'col-span-2 sm:col-span-1'
             }`}
           />
@@ -261,7 +263,7 @@ export function TransactionTable({
                 setStatusFilter(e.target.value as 'Semua' | 'Diterima' | 'Menunggu')
                 setPage(1)
               }}
-              className="h-9 w-full min-w-0 rounded-sm border border-outline bg-surface-card px-2.5 text-base font-medium text-on-surface focus:border-primary focus:outline-none sm:h-8 sm:w-auto sm:text-[0.75rem]"
+              className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-[#F9F9FB] px-3 text-base font-semibold text-slate-700 focus:border-rose-400 focus:bg-white focus:outline-none sm:h-9 sm:w-auto sm:text-[0.75rem]"
             >
               <option value="Semua">Semua Status</option>
               <option value="Diterima">Diterima</option>
@@ -273,7 +275,7 @@ export function TransactionTable({
           <div
             role="group"
             aria-label="Filter tipe transaksi"
-            className="col-span-2 grid w-full grid-cols-4 items-center rounded-md border border-outline bg-surface p-0.5 sm:ms-auto sm:inline-flex sm:w-auto sm:shrink-0"
+            className="col-span-2 grid w-full grid-cols-4 items-center rounded-xl border border-slate-100 bg-[#F9F9FB] p-1 sm:ms-auto sm:inline-flex sm:w-auto sm:shrink-0"
           >
             {FILTER_TYPES.map((t) => {
               const active = typeFilter === t
@@ -286,10 +288,10 @@ export function TransactionTable({
                     setTypeFilter(t)
                     setPage(1)
                   }}
-                  className={`min-h-8 rounded-xs px-2 py-1 text-[0.75rem] leading-[1.2] whitespace-nowrap transition-colors sm:min-h-0 sm:px-2.5 ${
+                  className={`min-h-8 rounded-lg px-2.5 py-1 text-[0.75rem] leading-[1.2] whitespace-nowrap transition-all sm:min-h-0 sm:px-3 ${
                     active
-                      ? 'border border-outline bg-surface-card font-semibold text-on-surface'
-                      : 'border border-transparent font-medium text-on-surface-muted hover:text-on-surface'
+                      ? 'bg-[#4c0519] font-bold text-white shadow-sm'
+                      : 'font-semibold text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   {t}
@@ -302,7 +304,7 @@ export function TransactionTable({
             <button
               type="button"
               onClick={resetFilters}
-              className="col-span-2 h-9 w-full shrink-0 rounded-sm border border-outline bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface-muted hover:bg-surface-muted hover:text-on-surface sm:h-8 sm:w-auto"
+              className="col-span-2 h-10 w-full shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-[0.75rem] font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 sm:h-9 sm:w-auto"
             >
               Reset
             </button>
@@ -336,57 +338,57 @@ export function TransactionTable({
         ) : (
           <table className="responsive-table responsive-table--stackable">
             <thead>
-              <tr className="text-[0.75rem] font-medium text-on-surface-muted">
+              <tr className="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400">
                 <th
                   scope="col"
                   aria-sort={sortBy === 'time' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}
-                  className="whitespace-nowrap px-3 py-2.5 ps-4 text-start font-medium"
+                  className="whitespace-nowrap px-3.5 py-3.5 ps-5 text-start font-bold sm:ps-7"
                 >
                   <button
                     type="button"
                     onClick={() => toggleSort('time')}
-                    className="inline-flex items-center gap-1 whitespace-nowrap text-on-surface-muted hover:text-on-surface"
+                    className="inline-flex items-center gap-1 whitespace-nowrap uppercase tracking-wider text-slate-400 hover:text-slate-700"
                   >
                     <span>Tanggal</span>
                     <ArrowUpDown className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </button>
                 </th>
-                <th scope="col" className="px-3 py-2.5 text-start font-medium">
+                <th scope="col" className="px-3.5 py-3.5 text-start font-bold">
                   Siswa
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                <th scope="col" className="whitespace-nowrap px-3.5 py-3.5 text-start font-bold">
                   Kelas
                 </th>
                 {!compact && (
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-3.5 text-start font-bold">
                     Tipe
                   </th>
                 )}
                 <th
                   scope="col"
                   aria-sort={sortBy === 'amount' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}
-                  className="whitespace-nowrap px-3 py-2.5 text-end font-medium"
+                  className="whitespace-nowrap px-3.5 py-3.5 text-end font-bold"
                 >
                   <button
                     type="button"
                     onClick={() => toggleSort('amount')}
-                    className="inline-flex items-center gap-1 whitespace-nowrap text-on-surface-muted hover:text-on-surface"
+                    className="inline-flex items-center gap-1 whitespace-nowrap uppercase tracking-wider text-slate-400 hover:text-slate-700"
                   >
                     <span>Nominal</span>
                     <ArrowUpDown className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </button>
                 </th>
                 {!compact && (
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-3.5 text-start font-bold">
                     Penginput
                   </th>
                 )}
                 {!compact && (
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-medium">
+                  <th scope="col" className="whitespace-nowrap px-3.5 py-3.5 text-start font-bold">
                     Status Kas
                   </th>
                 )}
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5 pe-4 text-end font-medium">
+                <th scope="col" className="whitespace-nowrap px-3.5 py-3.5 pe-5 text-end font-bold sm:pe-7">
                   Aksi
                 </th>
               </tr>
@@ -534,7 +536,10 @@ export function TransactionTable({
         currentPage={safePage}
         totalItems={totalMatchingCount}
         pageSize={pageSize}
-        onPageChange={setPage}
+        onPageChange={(nextPage) => {
+          setPage(nextPage)
+          sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }}
         itemLabel="transaksi"
       />
 
