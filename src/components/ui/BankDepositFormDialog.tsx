@@ -32,7 +32,7 @@ export function BankDepositFormDialog({
   deposit,
   defaultMonthKey,
   defaultAmount,
-  actorName = 'Ibu Ratna',
+  actorName = 'Admin Tata Usaha',
   onClose,
 }: BankDepositFormDialogProps) {
   const { state, addBankDeposit, updateBankDeposit } = useSavings()
@@ -47,10 +47,12 @@ export function BankDepositFormDialog({
   const [note, setNote] = useState('')
   const [depositor, setDepositor] = useState(actorName)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setError('')
+    setSubmitting(false)
     if (mode === 'edit' && deposit) {
       setMonthKey(deposit.monthKey)
       setDepositDate(deposit.depositDate)
@@ -92,8 +94,9 @@ export function BankDepositFormDialog({
     return { studentDeposits, studentWithdrawals, netCash, alreadyDeposited, remaining }
   }, [monthKey, state.transactions, state.bankDeposits, mode, deposit?.id])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     const amountNum = parseRupiahInput(amountRaw)
     if (!/^\d{4}-\d{2}$/.test(monthKey)) {
       setError('Pilih bulan tabungan yang akan disetor.')
@@ -123,22 +126,27 @@ export function BankDepositFormDialog({
       actorName: depositor.trim() || actorName,
     }
 
-    const res =
-      mode === 'edit' && deposit
-        ? updateBankDeposit(deposit.id, payload)
-        : addBankDeposit(payload)
+    setSubmitting(true)
+    try {
+      const res =
+        mode === 'edit' && deposit
+          ? await updateBankDeposit(deposit.id, payload)
+          : await addBankDeposit(payload)
 
-    if (!res.ok) {
-      setError(res.error)
-      return
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+
+      notify({
+        message: mode === 'edit' ? 'Data setor bank diperbarui' : 'Setoran tunai ke bank dicatat',
+        description: `${formatMonthKey(monthKey)} — ${formatRupiah(amountNum)} ke ${bankName.trim()}.`,
+        tone: 'success',
+      })
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-
-    notify({
-      message: mode === 'edit' ? 'Data setor bank diperbarui' : 'Setoran tunai ke bank dicatat',
-      description: `${formatMonthKey(monthKey)} — ${formatRupiah(amountNum)} ke ${bankName.trim()}.`,
-      tone: 'success',
-    })
-    onClose()
   }
 
   return (
@@ -378,9 +386,10 @@ export function BankDepositFormDialog({
             </button>
             <button
               type="submit"
-              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              disabled={submitting}
+              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
-              {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Setor Bank'}
+              {submitting ? 'Menyimpan…' : mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Setor Bank'}
             </button>
           </div>
         </form>

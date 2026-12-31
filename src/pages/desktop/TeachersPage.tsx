@@ -64,9 +64,9 @@ export function TeachersPage() {
     safePage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleConfirmDeleteTeacher = () => {
+  const handleConfirmDeleteTeacher = async () => {
     if (!confirmDelete?.teacher) return
-    const res = deleteTeacher(confirmDelete.teacher.id)
+    const res = await deleteTeacher(confirmDelete.teacher.id)
     if (!res.ok) {
       notify({ message: res.error, tone: 'error' })
       return
@@ -79,9 +79,9 @@ export function TeachersPage() {
     setConfirmDelete(null)
   }
 
-  const handleConfirmDeleteEmptyClass = () => {
+  const handleConfirmDeleteEmptyClass = async () => {
     if (!confirmDelete) return
-    const res = deleteEmptyClass(confirmDelete.schoolClass.id)
+    const res = await deleteEmptyClass(confirmDelete.schoolClass.id)
     if (!res.ok) {
       notify({ message: res.error, tone: 'error' })
       return

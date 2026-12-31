@@ -11,6 +11,8 @@ import {
   Search,
   Loader2,
   LogOut,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react'
 import { TransactionModal } from '@/components/ui/TransactionModal'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
@@ -39,8 +41,12 @@ type AdminTab = 'beranda' | 'transaksi' | 'log-edit' | 'lainnya'
 export function AdminMobilePage() {
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const {
     state,
+    loading,
+    error,
+    refresh,
     totalSchoolBalance,
     todayDeposits,
     todayWithdrawals,
@@ -153,8 +159,15 @@ export function AdminMobilePage() {
               Portal Tata Usaha
             </h1>
             <div className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-deposit" aria-hidden="true" />
-              <span className="text-[0.75rem] font-medium text-on-deposit-subtle">Sinkronisasi Aktif</span>
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${error ? 'bg-withdrawal' : loading ? 'bg-audit' : 'bg-deposit'}`}
+                aria-hidden="true"
+              />
+              <span
+                className={`text-[0.75rem] font-medium ${error ? 'text-on-withdrawal-subtle' : loading ? 'text-on-audit-subtle' : 'text-on-deposit-subtle'}`}
+              >
+                {error ? 'Gangguan Koneksi' : loading ? 'Memuat Data…' : 'Sinkronisasi Aktif'}
+              </span>
             </div>
           </div>
 
@@ -182,6 +195,35 @@ export function AdminMobilePage() {
 
         {/* MAIN CONTENT */}
         <main key={tab} className="view-enter flex flex-1 flex-col gap-3.5 px-4 py-3.5">
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-md border border-withdrawal-border bg-withdrawal-subtle px-3.5 py-2.5 text-[0.75rem] text-on-withdrawal-subtle"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <p>{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                className="inline-flex h-8 w-fit items-center gap-1.5 rounded-sm border border-withdrawal-border bg-surface-card px-2.5 font-medium text-on-surface"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Coba Lagi</span>
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-md border border-outline bg-surface-card px-6 py-16 text-on-surface-muted">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <p role="status" className="text-[0.8125rem] font-medium">
+                Memuat data dari Supabase…
+              </p>
+            </div>
+          ) : (
+            <>
           {tab === 'beranda' && (
             <>
               {/* Global School Cash Bento Grid */}
@@ -465,8 +507,12 @@ export function AdminMobilePage() {
                               {tx.status === 'Menunggu' && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    verifyTransaction(tx.id)
+                                  onClick={async () => {
+                                    const res = await verifyTransaction(tx.id)
+                                    if (!res.ok) {
+                                      notify({ message: res.error, tone: 'error' })
+                                      return
+                                    }
                                     notify({ message: 'Kas fisik diverifikasi', tone: 'success' })
                                   }}
                                   className="inline-flex items-center gap-1 rounded-xs px-2 py-1 text-[0.75rem] font-medium text-on-deposit-subtle hover:bg-deposit-subtle"
@@ -565,8 +611,12 @@ export function AdminMobilePage() {
                             {!log.acknowledged && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  acknowledgeAudit(log.id)
+                                onClick={async () => {
+                                  const res = await acknowledgeAudit(log.id)
+                                  if (!res.ok) {
+                                    notify({ message: res.error, tone: 'error' })
+                                    return
+                                  }
                                   notify({ message: 'Log ditandai ditinjau', tone: 'info' })
                                 }}
                                 className="shrink-0 rounded-xs border border-outline px-2 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
@@ -687,6 +737,8 @@ export function AdminMobilePage() {
               </div>
             </div>
           )}
+            </>
+          )}
         </main>
 
         {/* BOTTOM NAVIGATION BAR */}
@@ -733,7 +785,7 @@ export function AdminMobilePage() {
       <TransactionModal
         open={txModal.open}
         defaultType={txModal.type}
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setTxModal((prev) => ({ ...prev, open: false }))}
       />
@@ -741,14 +793,14 @@ export function AdminMobilePage() {
       <EditTransactionSheet
         transaction={editingTx}
         variant="sheet"
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setEditingTx(null)}
       />
 
       <DeleteTransactionDialog
         transaction={deletingTx}
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setDeletingTx(null)}
       />

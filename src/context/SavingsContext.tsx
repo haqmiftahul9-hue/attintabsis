@@ -1,11 +1,45 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useAuth } from '@/context/AuthContext'
 import { BASELINE_TX_MAP, createInitialState, EXCEL_TX_PREFIX, SEED_TRANSACTIONS } from '@/data/seed'
 import {
   combineDateWithCurrentTimeIso,
   combineDateWithTimeFromIso,
-  DEMO_TODAY,
+  getTodayWib,
   getTransactionDateKey,
 } from '@/lib/format'
+import {
+  dbAddBankDeposit,
+  dbDeleteBankDeposit,
+  dbUpdateBankDeposit,
+  fetchSavingsSnapshot,
+  rpcAcknowledgeAllAudits,
+  rpcAcknowledgeAudit,
+  rpcAddStudent,
+  rpcAddTeacherClass,
+  rpcDeleteEmptyClass,
+  rpcDeleteStudent,
+  rpcDeleteTeacher,
+  rpcDeleteTransaction,
+  rpcEditTransaction,
+  rpcRecordBulkDeposits,
+  rpcRecordTransaction,
+  rpcRunBatchPromotion,
+  rpcUpdateStudent,
+  rpcUpdateTeacherClass,
+  rpcVerifyAllPending,
+  rpcVerifyClassPending,
+  rpcVerifyTransaction,
+} from '@/lib/savingsDb'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import type {
   AuditLog,
   BankDeposit,
@@ -37,6 +71,20 @@ interface PersistedSavingsDelta {
   deletedExcelTxIds: string[]
 }
 
+function createEmptySavingsState(): SavingsState {
+  return {
+    academicYear: 'TA 2026/2027',
+    classes: [],
+    teachers: [],
+    students: [],
+    transactions: [],
+    auditLogs: [],
+    bankDeposits: [],
+    activeTeacherClassId: '',
+    lastSyncedAt: new Date().toISOString(),
+  }
+}
+
 function isTxModified(tx: Transaction, baseline: Transaction): boolean {
   return (
     tx.amount !== baseline.amount ||
@@ -54,7 +102,7 @@ function isTxModified(tx: Transaction, baseline: Transaction): boolean {
   )
 }
 
-function persistState(state: SavingsState): void {
+function persistDevState(state: SavingsState): void {
   const customTransactions: Transaction[] = []
   const editedExcelTransactions: Transaction[] = []
   const presentExcelIds = new Set<string>()
@@ -95,17 +143,18 @@ function persistState(state: SavingsState): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
 }
 
-function normalizeTx(tx: Transaction): Transaction {
+function normalizeTx(tx: Transaction, todayWib = getTodayWib()): Transaction {
   const txDate = getTransactionDateKey(tx)
   return {
     ...tx,
     transactionDate: txDate,
-    isToday: txDate === DEMO_TODAY,
+    isToday: txDate === todayWib,
   }
 }
 
-function loadState(): SavingsState {
+function loadDevState(): SavingsState {
   const fallback = createInitialState()
+  const todayWib = getTodayWib()
   try {
     for (const legacyKey of LEGACY_STORAGE_KEYS) {
       window.localStorage.removeItem(legacyKey)
@@ -123,18 +172,18 @@ function loadState(): SavingsState {
         const editedMap = new Map<string, Transaction>()
         if (Array.isArray(parsed.editedExcelTransactions)) {
           for (const tx of parsed.editedExcelTransactions) {
-            editedMap.set(tx.id, normalizeTx(tx))
+            editedMap.set(tx.id, normalizeTx(tx, todayWib))
           }
         }
         const customList = Array.isArray(parsed.customTransactions)
-          ? parsed.customTransactions.map(normalizeTx)
+          ? parsed.customTransactions.map((tx) => normalizeTx(tx, todayWib))
           : []
 
         const mergedExcel: Transaction[] = []
         for (const baseTx of SEED_TRANSACTIONS) {
           if (deletedSet.has(baseTx.id)) continue
           const override = editedMap.get(baseTx.id)
-          mergedExcel.push(override ?? { ...baseTx, isToday: baseTx.transactionDate === DEMO_TODAY })
+          mergedExcel.push(override ?? { ...baseTx, isToday: baseTx.transactionDate === todayWib })
         }
 
         return {
@@ -238,7 +287,7 @@ export interface UpdateStudentInput {
 }
 
 export interface SaveTeacherInput {
-  classId?: string // existing class to assign or update
+  classId?: string
   className: string
   grade: number
   room: string
@@ -248,8 +297,8 @@ export interface SaveTeacherInput {
 }
 
 export interface SaveBankDepositInput {
-  monthKey: string // YYYY-MM
-  depositDate: string // YYYY-MM-DD
+  monthKey: string
+  depositDate: string
   amount: number
   bankName: string
   accountNumber?: string
@@ -264,6 +313,11 @@ export type ActionResult<T = void> =
 
 interface SavingsContextValue {
   state: SavingsState
+  backendMode: 'supabase' | 'dev_preview'
+  loading: boolean
+  refreshing: boolean
+  error: string
+  refresh: (opts?: { silent?: boolean }) => Promise<void>
   // Derived metrics
   totalSchoolBalance: number
   todayDeposits: number
@@ -275,43 +329,47 @@ interface SavingsContextValue {
   unreadAuditCount: number
   totalBankDeposited: number
   // Transaction CRUD
-  recordTransaction: (input: AddTransactionInput) => ActionResult<{ tx: Transaction }>
+  recordTransaction: (input: AddTransactionInput) => Promise<ActionResult<{ tx: Transaction }>>
   recordBulkDeposits: (
     classId: string,
     items: BulkDepositItem[],
     actorName: string,
     transactionDate?: string,
-  ) => ActionResult<{ count: number; total: number; dateKey: string }>
-  editTransaction: (input: EditTransactionInput) => ActionResult<{ tx: Transaction }>
-  deleteTransaction: (input: DeleteTransactionInput) => ActionResult
+  ) => Promise<ActionResult<{ count: number; total: number; dateKey: string }>>
+  editTransaction: (input: EditTransactionInput) => Promise<ActionResult<{ tx: Transaction }>>
+  deleteTransaction: (input: DeleteTransactionInput) => Promise<ActionResult>
   // Reconciliation & Audit
-  verifyTransaction: (transactionId: string) => void
-  verifyClassPending: (classId: string) => number
-  verifyAllPending: () => number
-  acknowledgeAudit: (auditId: string) => void
-  acknowledgeAllAudits: () => void
+  verifyTransaction: (transactionId: string) => Promise<ActionResult>
+  verifyClassPending: (classId: string) => Promise<ActionResult<{ count: number }>>
+  verifyAllPending: () => Promise<ActionResult<{ count: number }>>
+  acknowledgeAudit: (auditId: string) => Promise<ActionResult>
+  acknowledgeAllAudits: () => Promise<ActionResult>
   // Student CRUD
-  addStudent: (input: AddStudentInput) => ActionResult<{ student: Student }>
-  updateStudent: (input: UpdateStudentInput) => ActionResult<{ student: Student }>
-  deleteStudent: (studentId: string) => ActionResult<{ student: Student; removedTxCount: number }>
+  addStudent: (input: AddStudentInput) => Promise<ActionResult<{ student: Student }>>
+  updateStudent: (input: UpdateStudentInput) => Promise<ActionResult<{ student: Student }>>
+  deleteStudent: (studentId: string) => Promise<ActionResult<{ student: Student; removedTxCount: number }>>
   // Teacher & Class CRUD
-  addTeacherClass: (input: SaveTeacherInput) => ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>
+  addTeacherClass: (
+    input: SaveTeacherInput,
+  ) => Promise<ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>>
   updateTeacherClass: (
     teacherId: string | null,
     classId: string,
     input: SaveTeacherInput,
-  ) => ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>
-  deleteTeacher: (teacherId: string) => ActionResult
-  deleteEmptyClass: (classId: string) => ActionResult
+  ) => Promise<ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>>
+  deleteTeacher: (teacherId: string) => Promise<ActionResult>
+  deleteEmptyClass: (classId: string) => Promise<ActionResult>
   // Bank Deposit CRUD (Admin)
-  addBankDeposit: (input: SaveBankDepositInput) => ActionResult<{ deposit: BankDeposit }>
+  addBankDeposit: (input: SaveBankDepositInput) => Promise<ActionResult<{ deposit: BankDeposit }>>
   updateBankDeposit: (
     id: string,
     input: SaveBankDepositInput,
-  ) => ActionResult<{ deposit: BankDeposit }>
-  deleteBankDeposit: (id: string) => ActionResult
+  ) => Promise<ActionResult<{ deposit: BankDeposit }>>
+  deleteBankDeposit: (id: string) => Promise<ActionResult>
   // Promotion & Session
-  runBatchPromotion: (mapping: Record<string, string | 'ALUMNI'>) => number
+  runBatchPromotion: (
+    mapping: Record<string, string | 'ALUMNI'>,
+  ) => Promise<ActionResult<{ affectedCount: number }>>
   setActiveTeacherClass: (classId: string) => void
   resetDemoData: () => void
 }
@@ -319,42 +377,221 @@ interface SavingsContextValue {
 const SavingsContext = createContext<SavingsContextValue | null>(null)
 
 export function SavingsProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SavingsState>(loadState)
+  const { profile, loading: authLoading } = useAuth()
+  const isDevPreviewMode = Boolean(import.meta.env.DEV) && !isSupabaseConfigured
+  const backendMode: 'supabase' | 'dev_preview' = isDevPreviewMode ? 'dev_preview' : 'supabase'
+
+  const [state, setState] = useState<SavingsState>(() =>
+    isDevPreviewMode ? loadDevState() : createEmptySavingsState(),
+  )
+  const [loading, setLoading] = useState<boolean>(!isDevPreviewMode)
+  const [refreshing, setRefreshing] = useState<boolean>(false)
+  const [error, setError] = useState<string>('')
+
+  const mountedRef = useRef(true)
+  const refreshTimerRef = useRef<number | null>(null)
+  const activeRoleRef = useRef(profile?.role ?? null)
+  const activeClassRef = useRef(profile?.classId ?? null)
+  activeRoleRef.current = profile?.role ?? null
+  activeClassRef.current = profile?.classId ?? null
 
   useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current)
+      }
+    }
+  }, [])
+
+  // Hanya simpan ke localStorage pada mode dev_preview (tanpa Supabase)
+  useEffect(() => {
+    if (!isDevPreviewMode) return
     try {
-      persistState(state)
+      persistDevState(state)
     } catch {
       // Ignore quota errors gracefully
     }
-  }, [state])
+  }, [isDevPreviewMode, state])
+
+  const loadFromSupabase = useCallback(async (opts?: { silent?: boolean }) => {
+    const role = activeRoleRef.current
+    if (!role || !isSupabaseConfigured) {
+      if (mountedRef.current) {
+        setState(createEmptySavingsState())
+        setError('')
+        setLoading(false)
+        setRefreshing(false)
+      }
+      return
+    }
+
+    if (opts?.silent) setRefreshing(true)
+    else setLoading(true)
+    setError('')
+
+    const res = await fetchSavingsSnapshot(role)
+    if (!mountedRef.current) return
+
+    if (!res.ok) {
+      setError(res.error)
+      setLoading(false)
+      setRefreshing(false)
+      return
+    }
+
+    const snap = res.data
+    const lockedClassId = role === 'wali_kelas' ? activeClassRef.current : null
+
+    setState((prev) => {
+      const nextActiveClassId = lockedClassId
+        ? lockedClassId
+        : snap.classes.some((c) => c.id === prev.activeTeacherClassId)
+          ? prev.activeTeacherClassId
+          : (snap.classes[0]?.id ?? '')
+
+      return {
+        academicYear: snap.academicYear,
+        classes: snap.classes,
+        teachers: snap.teachers,
+        students: snap.students,
+        transactions: snap.transactions,
+        auditLogs: snap.auditLogs,
+        bankDeposits: snap.bankDeposits,
+        activeTeacherClassId: nextActiveClassId,
+        lastSyncedAt: snap.lastSyncedAt,
+      }
+    })
+    setLoading(false)
+    setRefreshing(false)
+  }, [])
+
+  const scheduleSilentRefresh = useCallback(() => {
+    if (isDevPreviewMode || !activeRoleRef.current) return
+    if (refreshTimerRef.current !== null) {
+      window.clearTimeout(refreshTimerRef.current)
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      refreshTimerRef.current = null
+      void loadFromSupabase({ silent: true })
+    }, 400)
+  }, [isDevPreviewMode, loadFromSupabase])
+
+  // Muat data real saat status auth berubah & bersihkan state saat logout
+  useEffect(() => {
+    if (isDevPreviewMode) {
+      setLoading(false)
+      setError('')
+      return
+    }
+    if (authLoading) {
+      setLoading(true)
+      return
+    }
+    if (!profile) {
+      setState(createEmptySavingsState())
+      setError('')
+      setLoading(false)
+      setRefreshing(false)
+      return
+    }
+    void loadFromSupabase()
+  }, [isDevPreviewMode, authLoading, profile?.userId, profile?.role, profile?.classId, loadFromSupabase])
+
+  // Langganan Supabase Realtime agar perubahan antar perangkat sinkron otomatis (tetap tunduk RLS)
+  useEffect(() => {
+    if (isDevPreviewMode || !supabase || !profile) return
+
+    const tables = [
+      'classes',
+      'teachers',
+      'students',
+      'transactions',
+      'audit_logs',
+      'app_settings',
+      ...(profile.role === 'admin_tu' ? ['bank_deposits'] : []),
+    ]
+
+    const channel = supabase.channel(`tabsis-sync-${profile.userId}`)
+    for (const table of tables) {
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table },
+        () => {
+          scheduleSilentRefresh()
+        },
+      )
+    }
+    channel.subscribe()
+
+    return () => {
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current)
+        refreshTimerRef.current = null
+      }
+      void supabase?.removeChannel(channel)
+    }
+  }, [isDevPreviewMode, profile?.userId, profile?.role, scheduleSilentRefresh])
+
+  const refresh = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (isDevPreviewMode) return
+      await loadFromSupabase(opts)
+    },
+    [isDevPreviewMode, loadFromSupabase],
+  )
 
   const recordTransaction = useCallback(
-    (input: AddTransactionInput): ActionResult<{ tx: Transaction }> => {
+    async (input: AddTransactionInput): Promise<ActionResult<{ tx: Transaction }>> => {
       const cleanAmount = Math.round(input.amount)
       if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
         return { ok: false, error: 'Nominal harus lebih dari Rp 0.' }
       }
       const student = state.students.find((s) => s.id === input.studentId)
-      if (!student) {
-        return { ok: false, error: 'Data siswa tidak ditemukan.' }
-      }
-      if (!student.active) {
-        return { ok: false, error: 'Siswa berstatus Alumni tidak dapat melakukan transaksi.' }
-      }
+      if (!student) return { ok: false, error: 'Data siswa tidak ditemukan.' }
+      if (!student.active) return { ok: false, error: 'Siswa berstatus Alumni tidak dapat melakukan transaksi.' }
       if (input.type === 'Tarik' && cleanAmount > student.balance) {
-        return {
-          ok: false,
-          error: `Saldo ${student.name} tidak mencukupi untuk penarikan ini.`,
-        }
+        return { ok: false, error: `Saldo ${student.name} tidak mencukupi untuk penarikan ini.` }
       }
 
+      const todayWib = getTodayWib()
       const dateKey =
         input.transactionDate && /^\d{4}-\d{2}-\d{2}$/.test(input.transactionDate)
           ? input.transactionDate
-          : DEMO_TODAY
+          : todayWib
+
+      if (!isDevPreviewMode) {
+        const res = await rpcRecordTransaction({
+          studentId: student.id,
+          type: input.type,
+          amount: cleanAmount,
+          note: input.note,
+          transactionDate: dateKey,
+          status: input.status,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        const { tx, studentBalance } = res.data
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          students: prev.students.map((s) =>
+            s.id === student.id
+              ? {
+                  ...s,
+                  balance: studentBalance,
+                  savedToday: tx.type === 'Setor' && tx.isToday ? true : s.savedToday,
+                }
+              : s,
+          ),
+          transactions: [tx, ...prev.transactions.filter((item) => item.id !== tx.id)],
+        }))
+        return { ok: true, tx }
+      }
+
       const timestamp = combineDateWithCurrentTimeIso(dateKey)
-      const isTodayTx = dateKey === DEMO_TODAY
+      const isTodayTx = dateKey === todayWib
       const newTx: Transaction = {
         id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         receiptNo: makeNextReceiptNo(state.transactions, dateKey),
@@ -401,16 +638,16 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, tx: newTx }
     },
-    [state.students, state.transactions],
+    [isDevPreviewMode, state.students, state.transactions],
   )
 
   const recordBulkDeposits = useCallback(
-    (
+    async (
       classId: string,
       items: BulkDepositItem[],
       actorName: string,
       transactionDate?: string,
-    ): ActionResult<{ count: number; total: number; dateKey: string }> => {
+    ): Promise<ActionResult<{ count: number; total: number; dateKey: string }>> => {
       const validMap = new Map<string, number>()
       for (const item of items) {
         const clean = Math.round(item.amount)
@@ -424,13 +661,25 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Masukkan minimal satu nominal setoran di atas Rp 0.' }
       }
 
+      const todayWib = getTodayWib()
       const dateKey =
         transactionDate && /^\d{4}-\d{2}-\d{2}$/.test(transactionDate)
           ? transactionDate
-          : DEMO_TODAY
-      const timestamp = combineDateWithCurrentTimeIso(dateKey)
-      const isTodayTx = dateKey === DEMO_TODAY
+          : todayWib
 
+      if (!isDevPreviewMode) {
+        const res = await rpcRecordBulkDeposits({
+          classId,
+          items: Array.from(validMap.entries()).map(([studentId, amount]) => ({ studentId, amount })),
+          transactionDate: dateKey,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+        await loadFromSupabase({ silent: true })
+        return { ok: true, count: res.data.count, total: res.data.total, dateKey: res.data.dateKey }
+      }
+
+      const timestamp = combineDateWithCurrentTimeIso(dateKey)
+      const isTodayTx = dateKey === todayWib
       let computedTotal = 0
       validMap.forEach((amount) => {
         computedTotal += amount
@@ -479,11 +728,11 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, count: validMap.size, total: computedTotal, dateKey }
     },
-    [state.students],
+    [isDevPreviewMode, loadFromSupabase, state.students],
   )
 
   const editTransaction = useCallback(
-    (input: EditTransactionInput): ActionResult<{ tx: Transaction }> => {
+    async (input: EditTransactionInput): Promise<ActionResult<{ tx: Transaction }>> => {
       const trimmedReason = input.reason.trim()
       const cleanAmount = Math.round(input.newAmount)
       if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
@@ -494,9 +743,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       }
 
       const existing = state.transactions.find((t) => t.id === input.transactionId)
-      if (!existing) {
-        return { ok: false, error: 'Transaksi tidak ditemukan.' }
-      }
+      if (!existing) return { ok: false, error: 'Transaksi tidak ditemukan.' }
 
       const existingDate = getTransactionDateKey(existing)
       const nextDate =
@@ -513,10 +760,22 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Belum ada perubahan pada nominal, tanggal, atau catatan.' }
       }
 
-      const student = state.students.find((s) => s.id === existing.studentId)
-      if (!student) {
-        return { ok: false, error: 'Data siswa terkait tidak ditemukan.' }
+      if (!isDevPreviewMode) {
+        const res = await rpcEditTransaction({
+          transactionId: input.transactionId,
+          newAmount: cleanAmount,
+          reason: trimmedReason,
+          transactionDate: nextDate,
+          note: input.note !== undefined ? input.note : undefined,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        await loadFromSupabase({ silent: true })
+        return { ok: true, tx: res.data.tx }
       }
+
+      const student = state.students.find((s) => s.id === existing.studentId)
+      if (!student) return { ok: false, error: 'Data siswa terkait tidak ditemukan.' }
 
       const delta = cleanAmount - existing.amount
       const updatedBalance = existing.type === 'Setor' ? student.balance + delta : student.balance - delta
@@ -524,6 +783,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Perubahan ini membuat saldo siswa menjadi negatif.' }
       }
 
+      const todayWib = getTodayWib()
       const timestamp = new Date().toISOString()
       const updatedTx: Transaction = {
         ...existing,
@@ -532,7 +792,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         note: nextNote,
         transactionDate: nextDate,
         createdAt: dateChanged ? combineDateWithTimeFromIso(nextDate, existing.createdAt) : existing.createdAt,
-        isToday: nextDate === DEMO_TODAY,
+        isToday: nextDate === todayWib,
         edited: true,
         editReason: trimmedReason,
       }
@@ -563,9 +823,8 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
             if (s.id !== student.id) return s
             let savedToday = s.savedToday
             if (dateChanged && existing.type === 'Setor') {
-              if (updatedTx.isToday) {
-                savedToday = true
-              } else if (existing.isToday) {
+              if (updatedTx.isToday) savedToday = true
+              else if (existing.isToday) {
                 savedToday = nextTransactions.some(
                   (t) => t.studentId === s.id && t.isToday && t.type === 'Setor',
                 )
@@ -580,19 +839,28 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, tx: updatedTx }
     },
-    [state.students, state.transactions],
+    [isDevPreviewMode, loadFromSupabase, state.students, state.transactions],
   )
 
   const deleteTransaction = useCallback(
-    (input: DeleteTransactionInput): ActionResult => {
+    async (input: DeleteTransactionInput): Promise<ActionResult> => {
       const trimmedReason = input.reason.trim()
       if (trimmedReason.length < 5) {
         return { ok: false, error: 'Alasan penghapusan wajib diisi minimal 5 karakter.' }
       }
 
       const existing = state.transactions.find((t) => t.id === input.transactionId)
-      if (!existing) {
-        return { ok: false, error: 'Transaksi tidak ditemukan.' }
+      if (!existing) return { ok: false, error: 'Transaksi tidak ditemukan.' }
+
+      if (!isDevPreviewMode) {
+        const res = await rpcDeleteTransaction({
+          transactionId: input.transactionId,
+          reason: trimmedReason,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        await loadFromSupabase({ silent: true })
+        return { ok: true }
       }
 
       const student = state.students.find((s) => s.id === existing.studentId)
@@ -649,84 +917,174 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true }
     },
-    [state.students, state.transactions],
+    [isDevPreviewMode, loadFromSupabase, state.students, state.transactions],
   )
 
-  const verifyTransaction = useCallback((transactionId: string) => {
-    const timestamp = new Date().toISOString()
-    setState((prev) => ({
-      ...prev,
-      lastSyncedAt: timestamp,
-      transactions: prev.transactions.map((t) => (t.id === transactionId ? { ...t, status: 'Diterima' } : t)),
-    }))
-  }, [])
+  const verifyTransaction = useCallback(
+    async (transactionId: string): Promise<ActionResult> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcVerifyTransaction(transactionId)
+        if (!res.ok) return { ok: false, error: res.error }
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          transactions: prev.transactions.map((t) => (t.id === transactionId ? res.data : t)),
+        }))
+        return { ok: true }
+      }
 
-  const verifyClassPending = useCallback(
-    (classId: string) => {
-      const count = state.transactions.filter((t) => t.classId === classId && t.status === 'Menunggu').length
-      if (count === 0) return 0
       const timestamp = new Date().toISOString()
       setState((prev) => ({
         ...prev,
         lastSyncedAt: timestamp,
-        transactions: prev.transactions.map((t) =>
-          t.classId === classId && t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t,
-        ),
+        transactions: prev.transactions.map((t) => (t.id === transactionId ? { ...t, status: 'Diterima' } : t)),
       }))
-      return count
+      return { ok: true }
     },
-    [state.transactions],
+    [isDevPreviewMode],
   )
 
-  const verifyAllPending = useCallback(() => {
+  const verifyClassPending = useCallback(
+    async (classId: string): Promise<ActionResult<{ count: number }>> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcVerifyClassPending(classId)
+        if (!res.ok) return { ok: false, error: res.error }
+        if (res.data > 0) {
+          setState((prev) => ({
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            transactions: prev.transactions.map((t) =>
+              t.classId === classId && t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t,
+            ),
+          }))
+        }
+        return { ok: true, count: res.data }
+      }
+
+      const count = state.transactions.filter((t) => t.classId === classId && t.status === 'Menunggu').length
+      if (count > 0) {
+        const timestamp = new Date().toISOString()
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: timestamp,
+          transactions: prev.transactions.map((t) =>
+            t.classId === classId && t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t,
+          ),
+        }))
+      }
+      return { ok: true, count }
+    },
+    [isDevPreviewMode, state.transactions],
+  )
+
+  const verifyAllPending = useCallback(async (): Promise<ActionResult<{ count: number }>> => {
+    if (!isDevPreviewMode) {
+      const res = await rpcVerifyAllPending()
+      if (!res.ok) return { ok: false, error: res.error }
+      if (res.data > 0) {
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          transactions: prev.transactions.map((t) => (t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t)),
+        }))
+      }
+      return { ok: true, count: res.data }
+    }
+
     const count = state.transactions.filter((t) => t.status === 'Menunggu').length
-    if (count === 0) return 0
-    const timestamp = new Date().toISOString()
-    setState((prev) => ({
-      ...prev,
-      lastSyncedAt: timestamp,
-      transactions: prev.transactions.map((t) => (t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t)),
-    }))
-    return count
-  }, [state.transactions])
+    if (count > 0) {
+      const timestamp = new Date().toISOString()
+      setState((prev) => ({
+        ...prev,
+        lastSyncedAt: timestamp,
+        transactions: prev.transactions.map((t) => (t.status === 'Menunggu' ? { ...t, status: 'Diterima' } : t)),
+      }))
+    }
+    return { ok: true, count }
+  }, [isDevPreviewMode, state.transactions])
 
-  const acknowledgeAudit = useCallback((auditId: string) => {
-    setState((prev) => ({
-      ...prev,
-      auditLogs: prev.auditLogs.map((a) => (a.id === auditId ? { ...a, acknowledged: true } : a)),
-    }))
-  }, [])
+  const acknowledgeAudit = useCallback(
+    async (auditId: string): Promise<ActionResult> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcAcknowledgeAudit(auditId)
+        if (!res.ok) return { ok: false, error: res.error }
+        setState((prev) => ({
+          ...prev,
+          auditLogs: prev.auditLogs.map((a) => (a.id === auditId ? res.data : a)),
+        }))
+        return { ok: true }
+      }
 
-  const acknowledgeAllAudits = useCallback(() => {
+      setState((prev) => ({
+        ...prev,
+        auditLogs: prev.auditLogs.map((a) => (a.id === auditId ? { ...a, acknowledged: true } : a)),
+      }))
+      return { ok: true }
+    },
+    [isDevPreviewMode],
+  )
+
+  const acknowledgeAllAudits = useCallback(async (): Promise<ActionResult> => {
+    if (!isDevPreviewMode) {
+      const res = await rpcAcknowledgeAllAudits()
+      if (!res.ok) return { ok: false, error: res.error }
+      setState((prev) => ({
+        ...prev,
+        auditLogs: prev.auditLogs.map((a) => ({ ...a, acknowledged: true })),
+      }))
+      return { ok: true }
+    }
+
     setState((prev) => ({
       ...prev,
       auditLogs: prev.auditLogs.map((a) => ({ ...a, acknowledged: true })),
     }))
-  }, [])
+    return { ok: true }
+  }, [isDevPreviewMode])
 
   const addStudent = useCallback(
-    (input: AddStudentInput): ActionResult<{ student: Student }> => {
+    async (input: AddStudentInput): Promise<ActionResult<{ student: Student }>> => {
       const cleanNis = input.nis.trim()
       const cleanName = input.name.trim()
-      if (!/^\d{4,10}$/.test(cleanNis)) {
-        return { ok: false, error: 'NIS harus terdiri dari 4–10 angka.' }
-      }
-      if (state.students.some((s) => s.nis === cleanNis)) {
-        return { ok: false, error: `NIS ${cleanNis} sudah terdaftar.` }
-      }
-      if (cleanName.length < 2) {
-        return { ok: false, error: 'Nama siswa wajib diisi.' }
-      }
-      const cls = state.classes.find((c) => c.id === input.classId)
-      if (!cls) {
-        return { ok: false, error: 'Kelas tidak valid.' }
-      }
+      if (!/^\d{4,10}$/.test(cleanNis)) return { ok: false, error: 'NIS harus terdiri dari 4–10 angka.' }
+      if (cleanName.length < 2) return { ok: false, error: 'Nama siswa wajib diisi.' }
 
       const safeBalance =
         Number.isFinite(input.initialBalance) && input.initialBalance > 0
           ? Math.round(input.initialBalance)
           : 0
 
+      if (!isDevPreviewMode) {
+        const res = await rpcAddStudent({
+          nis: cleanNis,
+          name: cleanName,
+          classId: input.classId,
+          parentName: input.parentName,
+          parentPhone: input.parentPhone,
+          initialBalance: safeBalance,
+          status: input.status,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        if (safeBalance > 0) {
+          await loadFromSupabase({ silent: true })
+        } else {
+          setState((prev) => ({
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            students: [res.data, ...prev.students],
+          }))
+        }
+        return { ok: true, student: res.data }
+      }
+
+      if (state.students.some((s) => s.nis === cleanNis)) {
+        return { ok: false, error: `NIS ${cleanNis} sudah terdaftar.` }
+      }
+      const cls = state.classes.find((c) => c.id === input.classId)
+      if (!cls) return { ok: false, error: 'Kelas tidak valid.' }
+
+      const todayWib = getTodayWib()
       const newStudent: Student = {
         id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         nis: cleanNis,
@@ -740,10 +1098,10 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         savedToday: safeBalance > 0,
       }
 
-      const actorName = input.actorName ?? 'Ibu Ratna'
+      const actorName = input.actorName ?? 'Admin Tata Usaha'
       const actorRole = input.actorRole ?? 'Admin TU'
       const status = input.status ?? (actorRole === 'Admin TU' ? 'Diterima' : 'Menunggu')
-      const timestamp = combineDateWithCurrentTimeIso(DEMO_TODAY)
+      const timestamp = combineDateWithCurrentTimeIso(todayWib)
 
       setState((prev) => ({
         ...prev,
@@ -754,7 +1112,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
             ? [
                 {
                   id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 5)}-init`,
-                  receiptNo: makeNextReceiptNo(prev.transactions, DEMO_TODAY),
+                  receiptNo: makeNextReceiptNo(prev.transactions, todayWib),
                   studentId: newStudent.id,
                   studentName: newStudent.name,
                   studentNis: newStudent.nis,
@@ -767,7 +1125,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
                   actorRole,
                   status,
                   note: 'Saldo awal pendaftaran',
-                  transactionDate: DEMO_TODAY,
+                  transactionDate: todayWib,
                   createdAt: timestamp,
                   isToday: true,
                 },
@@ -778,30 +1136,49 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, student: newStudent }
     },
-    [state.classes, state.students],
+    [isDevPreviewMode, loadFromSupabase, state.classes, state.students],
   )
 
   const updateStudent = useCallback(
-    (input: UpdateStudentInput): ActionResult<{ student: Student }> => {
-      const existing = state.students.find((s) => s.id === input.id)
-      if (!existing) {
-        return { ok: false, error: 'Data siswa tidak ditemukan.' }
-      }
+    async (input: UpdateStudentInput): Promise<ActionResult<{ student: Student }>> => {
       const cleanNis = input.nis.trim()
       const cleanName = input.name.trim()
-      if (!/^\d{4,10}$/.test(cleanNis)) {
-        return { ok: false, error: 'NIS harus terdiri dari 4–10 angka.' }
+      if (!/^\d{4,10}$/.test(cleanNis)) return { ok: false, error: 'NIS harus terdiri dari 4–10 angka.' }
+      if (cleanName.length < 2) return { ok: false, error: 'Nama siswa wajib diisi minimal 2 karakter.' }
+
+      if (!isDevPreviewMode) {
+        const res = await rpcUpdateStudent({
+          id: input.id,
+          nis: cleanNis,
+          name: cleanName,
+          classId: input.classId,
+          parentName: input.parentName,
+          parentPhone: input.parentPhone,
+          active: input.active,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        const updated = res.data
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          students: prev.students.map((s) => (s.id === input.id ? updated : s)),
+          transactions: prev.transactions.map((t) =>
+            t.studentId === input.id
+              ? { ...t, studentName: updated.name, studentNis: updated.nis }
+              : t,
+          ),
+        }))
+        return { ok: true, student: updated }
       }
+
+      const existing = state.students.find((s) => s.id === input.id)
+      if (!existing) return { ok: false, error: 'Data siswa tidak ditemukan.' }
       if (state.students.some((s) => s.id !== input.id && s.nis === cleanNis)) {
         return { ok: false, error: `NIS ${cleanNis} sudah digunakan siswa lain.` }
       }
-      if (cleanName.length < 2) {
-        return { ok: false, error: 'Nama siswa wajib diisi minimal 2 karakter.' }
-      }
       const cls = state.classes.find((c) => c.id === input.classId)
-      if (!cls) {
-        return { ok: false, error: 'Kelas tidak valid.' }
-      }
+      if (!cls) return { ok: false, error: 'Kelas tidak valid.' }
 
       const updatedStudent: Student = {
         ...existing,
@@ -828,15 +1205,26 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, student: updatedStudent }
     },
-    [state.classes, state.students],
+    [isDevPreviewMode, state.classes, state.students],
   )
 
   const deleteStudent = useCallback(
-    (studentId: string): ActionResult<{ student: Student; removedTxCount: number }> => {
-      const existing = state.students.find((s) => s.id === studentId)
-      if (!existing) {
-        return { ok: false, error: 'Data siswa tidak ditemukan.' }
+    async (studentId: string): Promise<ActionResult<{ student: Student; removedTxCount: number }>> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcDeleteStudent(studentId)
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          students: prev.students.filter((s) => s.id !== studentId),
+          transactions: prev.transactions.filter((t) => t.studentId !== studentId),
+        }))
+        return { ok: true, student: res.data.student, removedTxCount: res.data.removedTxCount }
       }
+
+      const existing = state.students.find((s) => s.id === studentId)
+      if (!existing) return { ok: false, error: 'Data siswa tidak ditemukan.' }
       const removedTxCount = state.transactions.filter((t) => t.studentId === studentId).length
       const timestamp = new Date().toISOString()
 
@@ -849,30 +1237,52 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, student: existing, removedTxCount }
     },
-    [state.students, state.transactions],
+    [isDevPreviewMode, state.students, state.transactions],
   )
 
   const addTeacherClass = useCallback(
-    (input: SaveTeacherInput): ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }> => {
+    async (
+      input: SaveTeacherInput,
+    ): Promise<ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>> => {
       const cleanTeacherName = input.teacherName.trim()
       const cleanClassName = input.className.trim().toUpperCase()
-      const cleanRoom = input.room.trim() || `R. ${input.grade}0${state.classes.length + 1}`
-      const cleanPhone = input.phone.trim() || '-'
-      const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
-
       if (cleanTeacherName.length < 2) {
         return { ok: false, error: 'Nama wali kelas wajib diisi minimal 2 karakter.' }
       }
       if (!cleanClassName) {
         return { ok: false, error: 'Nama kelas wajib diisi (contoh: 1C atau 7A).' }
       }
-      if (state.classes.some((c) => c.name.toLowerCase() === cleanClassName.toLowerCase())) {
-        return { ok: false, error: `Kelas ${cleanClassName} sudah terdaftar.` }
-      }
       if (!Number.isFinite(input.grade) || input.grade < 1 || input.grade > 12) {
         return { ok: false, error: 'Tingkat kelas harus antara 1 sampai 12.' }
       }
 
+      if (!isDevPreviewMode) {
+        const res = await rpcAddTeacherClass({
+          className: cleanClassName,
+          grade: input.grade,
+          room: input.room,
+          teacherName: cleanTeacherName,
+          teacherShortName: input.teacherShortName,
+          phone: input.phone,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          classes: [...prev.classes, res.data.schoolClass],
+          teachers: [...prev.teachers, res.data.teacher],
+        }))
+        return { ok: true, teacher: res.data.teacher, schoolClass: res.data.schoolClass }
+      }
+
+      if (state.classes.some((c) => c.name.toLowerCase() === cleanClassName.toLowerCase())) {
+        return { ok: false, error: `Kelas ${cleanClassName} sudah terdaftar.` }
+      }
+
+      const cleanRoom = input.room.trim() || `R. ${input.grade}0${state.classes.length + 1}`
+      const cleanPhone = input.phone.trim() || '-'
+      const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
       const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 4)}`
       const classId = cleanClassName.replace(/\s+/g, '-')
       const uniqueClassId = state.classes.some((c) => c.id === classId) ? `${classId}-${suffix}` : classId
@@ -886,7 +1296,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         classId: uniqueClassId,
         className: cleanClassName,
       }
-
       const newClass: SchoolClass = {
         id: uniqueClassId,
         name: cleanClassName,
@@ -906,43 +1315,70 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, teacher: newTeacher, schoolClass: newClass }
     },
-    [state.classes],
+    [isDevPreviewMode, state.classes],
   )
 
   const updateTeacherClass = useCallback(
-    (
+    async (
       teacherId: string | null,
       classId: string,
       input: SaveTeacherInput,
-    ): ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }> => {
-      const existingClass = state.classes.find((c) => c.id === classId)
-      if (!existingClass) {
-        return { ok: false, error: 'Data kelas tidak ditemukan.' }
-      }
-
+    ): Promise<ActionResult<{ teacher: Teacher; schoolClass: SchoolClass }>> => {
       const cleanTeacherName = input.teacherName.trim()
       const cleanClassName = input.className.trim().toUpperCase()
-      const cleanRoom = input.room.trim() || existingClass.room
-      const cleanPhone = input.phone.trim() || '-'
-      const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
-
       if (cleanTeacherName.length < 2) {
         return { ok: false, error: 'Nama wali kelas wajib diisi minimal 2 karakter.' }
       }
       if (!cleanClassName) {
         return { ok: false, error: 'Nama kelas wajib diisi.' }
       }
-      if (
-        state.classes.some(
-          (c) => c.id !== classId && c.name.toLowerCase() === cleanClassName.toLowerCase(),
-        )
-      ) {
-        return { ok: false, error: `Nama kelas ${cleanClassName} sudah digunakan kelas lain.` }
-      }
       if (!Number.isFinite(input.grade) || input.grade < 1 || input.grade > 12) {
         return { ok: false, error: 'Tingkat kelas harus antara 1 sampai 12.' }
       }
 
+      if (!isDevPreviewMode) {
+        const res = await rpcUpdateTeacherClass({
+          teacherId,
+          classId,
+          className: cleanClassName,
+          grade: input.grade,
+          room: input.room,
+          teacherName: cleanTeacherName,
+          teacherShortName: input.teacherShortName,
+          phone: input.phone,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        const { teacher: savedTeacher, schoolClass: savedClass } = res.data
+        setState((prev) => {
+          const hasTeacher = prev.teachers.some((t) => t.id === savedTeacher.id)
+          return {
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            classes: prev.classes.map((c) => (c.id === classId ? savedClass : c)),
+            teachers: hasTeacher
+              ? prev.teachers.map((t) => (t.id === savedTeacher.id ? savedTeacher : t))
+              : [...prev.teachers, savedTeacher],
+            students: prev.students.map((s) =>
+              s.active && s.classId === classId ? { ...s, className: savedClass.name } : s,
+            ),
+            transactions: prev.transactions.map((tx) =>
+              tx.classId === classId ? { ...tx, className: savedClass.name } : tx,
+            ),
+          }
+        })
+        return { ok: true, teacher: savedTeacher, schoolClass: savedClass }
+      }
+
+      const existingClass = state.classes.find((c) => c.id === classId)
+      if (!existingClass) return { ok: false, error: 'Data kelas tidak ditemukan.' }
+      if (state.classes.some((c) => c.id !== classId && c.name.toLowerCase() === cleanClassName.toLowerCase())) {
+        return { ok: false, error: `Nama kelas ${cleanClassName} sudah digunakan kelas lain.` }
+      }
+
+      const cleanRoom = input.room.trim() || existingClass.room
+      const cleanPhone = input.phone.trim() || '-'
+      const cleanShortName = input.teacherShortName.trim() || deriveShortName(cleanTeacherName)
       const existingTeacher = teacherId ? state.teachers.find((t) => t.id === teacherId) : undefined
       const resolvedTeacherId =
         existingTeacher?.id ?? `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 4)}`
@@ -955,7 +1391,6 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         classId: existingClass.id,
         className: cleanClassName,
       }
-
       const savedClass: SchoolClass = {
         ...existingClass,
         name: cleanClassName,
@@ -987,43 +1422,70 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, teacher: savedTeacher, schoolClass: savedClass }
     },
-    [state.classes, state.teachers],
+    [isDevPreviewMode, state.classes, state.teachers],
   )
 
   const deleteTeacher = useCallback(
-    (teacherId: string): ActionResult => {
-      const existing = state.teachers.find((t) => t.id === teacherId)
-      if (!existing) {
-        return { ok: false, error: 'Data wali kelas tidak ditemukan.' }
+    async (teacherId: string): Promise<ActionResult> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcDeleteTeacher(teacherId)
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          teachers: prev.teachers.filter((t) => t.id !== teacherId),
+          classes: prev.classes.map((c) =>
+            c.teacherId === teacherId
+              ? { ...c, teacherId: '', teacherName: 'Belum ditugaskan', teacherShortName: 'Belum ada' }
+              : c,
+          ),
+        }))
+        return { ok: true }
       }
 
+      if (!state.teachers.some((t) => t.id === teacherId)) {
+        return { ok: false, error: 'Data wali kelas tidak ditemukan.' }
+      }
       setState((prev) => ({
         ...prev,
         lastSyncedAt: new Date().toISOString(),
         teachers: prev.teachers.filter((t) => t.id !== teacherId),
         classes: prev.classes.map((c) =>
           c.teacherId === teacherId
-            ? {
-                ...c,
-                teacherId: '',
-                teacherName: 'Belum ditugaskan',
-                teacherShortName: 'Belum ada',
-              }
+            ? { ...c, teacherId: '', teacherName: 'Belum ditugaskan', teacherShortName: 'Belum ada' }
             : c,
         ),
       }))
-
       return { ok: true }
     },
-    [state.teachers],
+    [isDevPreviewMode, state.teachers],
   )
 
   const deleteEmptyClass = useCallback(
-    (classId: string): ActionResult => {
-      const existing = state.classes.find((c) => c.id === classId)
-      if (!existing) {
-        return { ok: false, error: 'Data kelas tidak ditemukan.' }
+    async (classId: string): Promise<ActionResult> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcDeleteEmptyClass(classId)
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => {
+          const nextClasses = prev.classes.filter((c) => c.id !== classId)
+          return {
+            ...prev,
+            lastSyncedAt: new Date().toISOString(),
+            classes: nextClasses,
+            teachers: prev.teachers.filter((t) => t.classId !== classId),
+            activeTeacherClassId:
+              prev.activeTeacherClassId === classId
+                ? (nextClasses[0]?.id ?? '')
+                : prev.activeTeacherClassId,
+          }
+        })
+        return { ok: true }
       }
+
+      const existing = state.classes.find((c) => c.id === classId)
+      if (!existing) return { ok: false, error: 'Data kelas tidak ditemukan.' }
       const activeCount = state.students.filter((s) => s.active && s.classId === classId).length
       if (activeCount > 0) {
         return {
@@ -1043,17 +1505,28 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
           classes: nextClasses,
           teachers: prev.teachers.filter((t) => t.classId !== classId),
           activeTeacherClassId:
-            prev.activeTeacherClassId === classId ? nextClasses[0].id : prev.activeTeacherClassId,
+            prev.activeTeacherClassId === classId
+              ? (nextClasses[0]?.id ?? '')
+              : prev.activeTeacherClassId,
         }
       })
 
       return { ok: true }
     },
-    [state.classes, state.students],
+    [isDevPreviewMode, state.classes, state.students],
   )
 
   const runBatchPromotion = useCallback(
-    (mapping: Record<string, string | 'ALUMNI'>) => {
+    async (
+      mapping: Record<string, string | 'ALUMNI'>,
+    ): Promise<ActionResult<{ affectedCount: number }>> => {
+      if (!isDevPreviewMode) {
+        const res = await rpcRunBatchPromotion(mapping)
+        if (!res.ok) return { ok: false, error: res.error }
+        await loadFromSupabase({ silent: true })
+        return { ok: true, affectedCount: res.data.affectedCount }
+      }
+
       const affected = state.students.filter((s) => {
         if (!s.active) return false
         const target = mapping[s.classId]
@@ -1069,9 +1542,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
           if (!s.active) return s
           const target = mapping[s.classId]
           if (!target || target === s.classId) return s
-          if (target === 'ALUMNI') {
-            return { ...s, active: false, className: 'Alumni' }
-          }
+          if (target === 'ALUMNI') return { ...s, active: false, className: 'Alumni' }
           const targetClass = classById.get(target)
           if (!targetClass) return s
           return { ...s, classId: targetClass.id, className: targetClass.name }
@@ -1085,13 +1556,13 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         }
       })
 
-      return affected
+      return { ok: true, affectedCount: affected }
     },
-    [state.academicYear, state.students],
+    [isDevPreviewMode, loadFromSupabase, state.academicYear, state.students],
   )
 
   const addBankDeposit = useCallback(
-    (input: SaveBankDepositInput): ActionResult<{ deposit: BankDeposit }> => {
+    async (input: SaveBankDepositInput): Promise<ActionResult<{ deposit: BankDeposit }>> => {
       const cleanMonth = input.monthKey.trim()
       const cleanDate = input.depositDate.trim()
       const cleanBank = input.bankName.trim()
@@ -1108,6 +1579,29 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       }
       if (cleanBank.length < 2) {
         return { ok: false, error: 'Nama bank tujuan wajib diisi.' }
+      }
+
+      const actorName = input.actorName?.trim() || profile?.displayName || 'Admin Tata Usaha'
+
+      if (!isDevPreviewMode) {
+        const res = await dbAddBankDeposit({
+          monthKey: cleanMonth,
+          depositDate: cleanDate,
+          amount: cleanAmount,
+          bankName: cleanBank,
+          accountNumber: input.accountNumber,
+          referenceNo: input.referenceNo,
+          note: input.note,
+          actorName,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          bankDeposits: [res.data, ...prev.bankDeposits],
+        }))
+        return { ok: true, deposit: res.data }
       }
 
       const timestamp = new Date().toISOString()
@@ -1120,7 +1614,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         accountNumber: input.accountNumber?.trim() || undefined,
         referenceNo: input.referenceNo?.trim() || undefined,
         note: input.note?.trim() || undefined,
-        actorName: input.actorName?.trim() || 'Ibu Ratna',
+        actorName,
         createdAt: timestamp,
       }
 
@@ -1132,15 +1626,14 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, deposit }
     },
-    [],
+    [isDevPreviewMode, profile?.displayName],
   )
 
   const updateBankDeposit = useCallback(
-    (id: string, input: SaveBankDepositInput): ActionResult<{ deposit: BankDeposit }> => {
-      const existing = state.bankDeposits.find((b) => b.id === id)
-      if (!existing) {
-        return { ok: false, error: 'Data setoran bank tidak ditemukan.' }
-      }
+    async (
+      id: string,
+      input: SaveBankDepositInput,
+    ): Promise<ActionResult<{ deposit: BankDeposit }>> => {
       const cleanMonth = input.monthKey.trim()
       const cleanDate = input.depositDate.trim()
       const cleanBank = input.bankName.trim()
@@ -1159,6 +1652,32 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Nama bank tujuan wajib diisi.' }
       }
 
+      const existing = state.bankDeposits.find((b) => b.id === id)
+      if (!existing) return { ok: false, error: 'Data setoran bank tidak ditemukan.' }
+
+      const actorName = input.actorName?.trim() || existing.actorName
+
+      if (!isDevPreviewMode) {
+        const res = await dbUpdateBankDeposit(id, {
+          monthKey: cleanMonth,
+          depositDate: cleanDate,
+          amount: cleanAmount,
+          bankName: cleanBank,
+          accountNumber: input.accountNumber,
+          referenceNo: input.referenceNo,
+          note: input.note,
+          actorName,
+        })
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          bankDeposits: prev.bankDeposits.map((b) => (b.id === id ? res.data : b)),
+        }))
+        return { ok: true, deposit: res.data }
+      }
+
       const timestamp = new Date().toISOString()
       const updated: BankDeposit = {
         ...existing,
@@ -1169,7 +1688,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
         accountNumber: input.accountNumber?.trim() || undefined,
         referenceNo: input.referenceNo?.trim() || undefined,
         note: input.note?.trim() || undefined,
-        actorName: input.actorName?.trim() || existing.actorName,
+        actorName,
         updatedAt: timestamp,
       }
 
@@ -1181,11 +1700,23 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
 
       return { ok: true, deposit: updated }
     },
-    [state.bankDeposits],
+    [isDevPreviewMode, state.bankDeposits],
   )
 
   const deleteBankDeposit = useCallback(
-    (id: string): ActionResult => {
+    async (id: string): Promise<ActionResult> => {
+      if (!isDevPreviewMode) {
+        const res = await dbDeleteBankDeposit(id)
+        if (!res.ok) return { ok: false, error: res.error }
+
+        setState((prev) => ({
+          ...prev,
+          lastSyncedAt: new Date().toISOString(),
+          bankDeposits: prev.bankDeposits.filter((b) => b.id !== id),
+        }))
+        return { ok: true }
+      }
+
       if (!state.bankDeposits.some((b) => b.id === id)) {
         return { ok: false, error: 'Data setoran bank tidak ditemukan.' }
       }
@@ -1196,7 +1727,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
       }))
       return { ok: true }
     },
-    [state.bankDeposits],
+    [isDevPreviewMode, state.bankDeposits],
   )
 
   const setActiveTeacherClass = useCallback((classId: string) => {
@@ -1204,6 +1735,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resetDemoData = useCallback(() => {
+    if (!isDevPreviewMode) return
     const fresh = createInitialState()
     setState(fresh)
     try {
@@ -1211,7 +1743,7 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore
     }
-  }, [])
+  }, [isDevPreviewMode])
 
   const derived = useMemo(() => {
     let totalSchoolBalance = 0
@@ -1261,6 +1793,11 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SavingsContextValue>(
     () => ({
       state,
+      backendMode,
+      loading,
+      refreshing,
+      error,
+      refresh,
       ...derived,
       recordTransaction,
       recordBulkDeposits,
@@ -1287,6 +1824,11 @@ export function SavingsProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      backendMode,
+      loading,
+      refreshing,
+      error,
+      refresh,
       derived,
       recordTransaction,
       recordBulkDeposits,

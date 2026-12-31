@@ -30,10 +30,12 @@ export function TeacherFormDialog({
   const [grade, setGrade] = useState('1')
   const [room, setRoom] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setError('')
+    setSubmitting(false)
     if (mode === 'edit' && schoolClass) {
       setTeacherName(teacher ? teacher.name : '')
       setTeacherShortName(teacher ? teacher.shortName : '')
@@ -51,8 +53,9 @@ export function TeacherFormDialog({
     }
   }, [open, mode, schoolClass, teacher])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     const payload = {
       className,
       grade: parseInt(grade, 10) || 1,
@@ -62,32 +65,37 @@ export function TeacherFormDialog({
       phone,
     }
 
-    if (mode === 'edit' && schoolClass) {
-      const res = updateTeacherClass(teacher?.id ?? null, schoolClass.id, payload)
+    setSubmitting(true)
+    try {
+      if (mode === 'edit' && schoolClass) {
+        const res = await updateTeacherClass(teacher?.id ?? null, schoolClass.id, payload)
+        if (!res.ok) {
+          setError(res.error)
+          return
+        }
+        notify({
+          message: 'Data wali kelas diperbarui',
+          description: `${res.teacher.name} — Kelas ${res.schoolClass.name}.`,
+          tone: 'success',
+        })
+        onClose()
+        return
+      }
+
+      const res = await addTeacherClass(payload)
       if (!res.ok) {
         setError(res.error)
         return
       }
       notify({
-        message: 'Data wali kelas diperbarui',
-        description: `${res.teacher.name} — Kelas ${res.schoolClass.name}.`,
+        message: 'Wali kelas & kelas baru ditambahkan',
+        description: `${res.teacher.name} mengelola Kelas ${res.schoolClass.name}.`,
         tone: 'success',
       })
       onClose()
-      return
+    } finally {
+      setSubmitting(false)
     }
-
-    const res = addTeacherClass(payload)
-    if (!res.ok) {
-      setError(res.error)
-      return
-    }
-    notify({
-      message: 'Wali kelas & kelas baru ditambahkan',
-      description: `${res.teacher.name} mengelola Kelas ${res.schoolClass.name}.`,
-      tone: 'success',
-    })
-    onClose()
   }
 
   return (
@@ -214,9 +222,10 @@ export function TeacherFormDialog({
             </button>
             <button
               type="submit"
-              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              disabled={submitting}
+              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
-              {mode === 'edit' ? 'Simpan Perubahan' : 'Tambah Wali Kelas'}
+              {submitting ? 'Menyimpan…' : mode === 'edit' ? 'Simpan Perubahan' : 'Tambah Wali Kelas'}
             </button>
           </div>
         </form>

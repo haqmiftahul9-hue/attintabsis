@@ -24,12 +24,14 @@ export function DeleteTransactionDialog({
 
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const reasonRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     if (transaction) {
       setReason('')
       setError('')
+      setSubmitting(false)
     }
   }, [transaction])
 
@@ -41,9 +43,9 @@ export function DeleteTransactionDialog({
         : student.balance + transaction.amount
       : null
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!transaction) return
+    if (!transaction || submitting) return
 
     if (reason.trim().length < 5) {
       setError('Alasan penghapusan wajib diisi (minimal 5 karakter).')
@@ -51,24 +53,29 @@ export function DeleteTransactionDialog({
       return
     }
 
-    const res = deleteTransaction({
-      transactionId: transaction.id,
-      reason,
-      actorName,
-      actorRole,
-    })
+    setSubmitting(true)
+    try {
+      const res = await deleteTransaction({
+        transactionId: transaction.id,
+        reason,
+        actorName,
+        actorRole,
+      })
 
-    if (!res.ok) {
-      setError(res.error)
-      return
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+
+      notify({
+        message: 'Transaksi berhasil dihapus',
+        description: `${transaction.studentName} (${formatRupiah(transaction.amount)}). Tercatat di Log Aktivitas.`,
+        tone: 'info',
+      })
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-
-    notify({
-      message: 'Transaksi berhasil dihapus',
-      description: `${transaction.studentName} (${formatRupiah(transaction.amount)}). Tercatat di Log Aktivitas.`,
-      tone: 'info',
-    })
-    onClose()
   }
 
   return (
@@ -179,9 +186,10 @@ export function DeleteTransactionDialog({
               </button>
               <button
                 type="submit"
-                className="h-9 rounded-sm bg-withdrawal text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle"
+                disabled={submitting}
+                className="h-9 rounded-sm bg-withdrawal text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle disabled:opacity-60"
               >
-                Hapus Transaksi
+                {submitting ? 'Menghapus…' : 'Hapus Transaksi'}
               </button>
             </div>
           </form>

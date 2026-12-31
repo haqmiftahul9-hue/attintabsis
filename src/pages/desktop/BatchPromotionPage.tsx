@@ -27,11 +27,12 @@ export function BatchPromotionPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [doneCount, setDoneCount] = useState<number | null>(null)
   const [page, setPage] = useState(1)
+  const [submitting, setSubmitting] = useState(false)
 
   const promotionPreview = useMemo(() => {
     return state.classes.map((cls) => {
       const count = state.students.filter((s) => s.active && s.classId === cls.id).length
-      const target = mapping[cls.id] ?? cls.id
+      const target = mapping[cls.id] ?? defaultMapping[cls.id] ?? cls.id
       return {
         classId: cls.id,
         className: cls.name,
@@ -40,7 +41,7 @@ export function BatchPromotionPage() {
         changed: target !== cls.id && count > 0,
       }
     })
-  }, [state.classes, state.students, mapping])
+  }, [state.classes, state.students, mapping, defaultMapping])
 
   const totalAffected = promotionPreview
     .filter((p) => p.changed)
@@ -53,15 +54,29 @@ export function BatchPromotionPage() {
     safePage * DEFAULT_PAGE_SIZE,
   )
 
-  const handleExecute = () => {
-    const affected = runBatchPromotion(mapping)
-    setConfirmOpen(false)
-    setDoneCount(affected)
-    notify({
-      message: 'Kenaikan kelas massal selesai',
-      description: `${affected} siswa berhasil diperbarui ke rombongan belajar baru.`,
-      tone: 'success',
-    })
+  const handleExecute = async () => {
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      const effectiveMapping: Record<string, string | 'ALUMNI'> = {}
+      for (const cls of state.classes) {
+        effectiveMapping[cls.id] = mapping[cls.id] ?? defaultMapping[cls.id] ?? cls.id
+      }
+      const res = await runBatchPromotion(effectiveMapping)
+      if (!res.ok) {
+        notify({ message: res.error, tone: 'error' })
+        return
+      }
+      setConfirmOpen(false)
+      setDoneCount(res.affectedCount)
+      notify({
+        message: 'Kenaikan kelas massal selesai',
+        description: `${res.affectedCount} siswa berhasil diperbarui ke rombongan belajar baru.`,
+        tone: 'success',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -189,10 +204,11 @@ export function BatchPromotionPage() {
             </button>
             <button
               type="button"
-              onClick={handleExecute}
-              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              disabled={submitting}
+              onClick={() => void handleExecute()}
+              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
-              Ya, Proses Sekarang
+              {submitting ? 'Memproses…' : 'Ya, Proses Sekarang'}
             </button>
           </div>
         </div>

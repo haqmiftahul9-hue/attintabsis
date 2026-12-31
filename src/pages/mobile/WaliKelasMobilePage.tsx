@@ -18,6 +18,8 @@ import {
   BookOpen,
   Loader2,
   LogOut,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
 import { DeleteTransactionDialog } from '@/components/ui/DeleteTransactionDialog'
@@ -32,7 +34,7 @@ import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
 import { exportSingleClassWorkbook } from '@/lib/excelExport'
 import {
-  DEMO_TODAY,
+  getTodayWib,
   formatDateKeyShort,
   formatDateKeyWithDay,
   formatMonthKey,
@@ -49,15 +51,27 @@ type WaliTab = 'beranda' | 'input' | 'riwayat' | 'siswa' | 'rekap'
 export function WaliKelasMobilePage() {
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
-  const { state, recordBulkDeposits, setActiveTeacherClass } = useSavings()
+  const { state, loading, error, refresh, recordBulkDeposits, setActiveTeacherClass } = useSavings()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
+  const todayWib = getTodayWib()
   const isLockedToClass = profile?.role === 'wali_kelas' && Boolean(profile.classId)
   const effectiveClassId = isLockedToClass ? (profile?.classId as string) : state.activeTeacherClassId
+  const fallbackClass = {
+    id: effectiveClassId || '',
+    name: effectiveClassId || 'Kelas',
+    grade: 1,
+    teacherId: '',
+    teacherName: profile?.displayName ?? 'Wali Kelas',
+    teacherShortName: profile?.displayName ?? 'Wali Kelas',
+    room: '-',
+  }
   const activeClass =
-    state.classes.find((c) => c.id === effectiveClassId) ??
-    state.classes[0]
+    state.classes.find((c) => c.id.toUpperCase() === effectiveClassId.toUpperCase()) ??
+    (isLockedToClass ? fallbackClass : state.classes[0] ?? fallbackClass)
+  const actorName = profile?.role === 'wali_kelas' ? profile.displayName : activeClass.teacherShortName
+  const hasRealClass = state.classes.some((c) => c.id === activeClass.id)
 
   const handleLogout = async () => {
     await signOut()
@@ -71,7 +85,8 @@ export function WaliKelasMobilePage() {
   const [tab, setTab] = useState<WaliTab>('beranda')
   const [search, setSearch] = useState('')
   const [inputPage, setInputPage] = useState(1)
-  const [selectedDate, setSelectedDate] = useState<string>(DEMO_TODAY)
+  const [selectedDate, setSelectedDate] = useState<string>(todayWib)
+  const [savingBulk, setSavingBulk] = useState(false)
   const [historyMonthFilter, setHistoryMonthFilter] = useState<string>('Semua')
   const [historyDateFilter, setHistoryDateFilter] = useState<string>('')
   const [historySearch, setHistorySearch] = useState<string>('')
@@ -253,7 +268,8 @@ export function WaliKelasMobilePage() {
     [state.auditLogs, activeClass.name],
   )
 
-  const handleSaveBulk = () => {
+  const handleSaveBulk = async () => {
+    if (savingBulk) return
     if (draftEntries.length === 0) {
       notify({
         message: 'Belum ada nominal setoran',
@@ -263,18 +279,23 @@ export function WaliKelasMobilePage() {
       return
     }
 
-    const res = recordBulkDeposits(activeClass.id, draftEntries, activeClass.teacherShortName, selectedDate)
-    if (!res.ok) {
-      notify({ message: res.error, tone: 'error' })
-      return
-    }
+    setSavingBulk(true)
+    try {
+      const res = await recordBulkDeposits(activeClass.id, draftEntries, actorName, selectedDate)
+      if (!res.ok) {
+        notify({ message: res.error, tone: 'error' })
+        return
+      }
 
-    setDrafts({})
-    notify({
-      message: `Setoran ${res.count} siswa tersimpan`,
-      description: `Tanggal ${formatDateKeyShort(res.dateKey)} — Kelas ${activeClass.name}: ${formatRupiah(res.total, { signed: true })}`,
-      tone: 'success',
-    })
+      setDrafts({})
+      notify({
+        message: `Setoran ${res.count} siswa tersimpan`,
+        description: `Tanggal ${formatDateKeyShort(res.dateKey)} — Kelas ${activeClass.name}: ${formatRupiah(res.total, { signed: true })}`,
+        tone: 'success',
+      })
+    } finally {
+      setSavingBulk(false)
+    }
   }
 
   const handleCloseEdit = () => {
@@ -378,6 +399,45 @@ export function WaliKelasMobilePage() {
 
         {/* MAIN CONTENT */}
         <main key={tab} className="view-enter flex flex-1 flex-col gap-4 px-4 py-3.5">
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-md border border-withdrawal-border bg-withdrawal-subtle px-3.5 py-2.5 text-[0.75rem] text-on-withdrawal-subtle"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <p>{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                className="inline-flex h-8 w-fit items-center gap-1.5 rounded-sm border border-withdrawal-border bg-surface-card px-2.5 font-medium text-on-surface"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Coba Lagi</span>
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-md border border-outline bg-surface-card px-6 py-16 text-on-surface-muted">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <p role="status" className="text-[0.8125rem] font-medium">
+                Memuat data kelas dari Supabase…
+              </p>
+            </div>
+          ) : !hasRealClass ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-md border border-outline bg-surface-card px-6 py-16 text-center">
+              <Users className="h-7 w-7 text-muted" aria-hidden="true" />
+              <p className="text-[0.875rem] font-semibold text-on-surface">
+                Data kelas belum tersedia
+              </p>
+              <p className="text-[0.75rem] text-on-surface-muted">
+                Pastikan master kelas sudah diimpor ke Supabase dan sesuai dengan akun Anda.
+              </p>
+            </div>
+          ) : (
+            <>
           {tab === 'beranda' && (
             <section
               aria-label={`Ringkasan Saldo Kelas ${activeClass.name}`}
@@ -395,7 +455,7 @@ export function WaliKelasMobilePage() {
               <div className="grid grid-cols-2 divide-x divide-outline border-t border-outline pt-2.5">
                 <div className="flex flex-col gap-0.5 pr-3">
                   <span className="text-[0.75rem] text-on-surface-muted">
-                    {selectedDate === DEMO_TODAY ? 'Setoran Hari Ini' : `Setoran ${formatDateKeyShort(selectedDate)}`}
+                    {selectedDate === todayWib ? 'Setoran Hari Ini' : `Setoran ${formatDateKeyShort(selectedDate)}`}
                   </span>
                   <span className="text-[0.875rem] font-semibold text-on-deposit-subtle tabular-nums">
                     {formatRupiah(selectedDateTotal, { signed: true })}
@@ -415,7 +475,7 @@ export function WaliKelasMobilePage() {
             <section aria-label="Input Setoran Tabungan" className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[0.875rem] font-semibold text-on-surface">
-                  {selectedDate === DEMO_TODAY ? 'Input Cepat Hari Ini' : 'Input Setoran per Tanggal'}
+                  {selectedDate === todayWib ? 'Input Cepat Hari Ini' : 'Input Setoran per Tanggal'}
                 </h2>
                 <span className="text-[0.75rem] text-muted tabular-nums">{classStudents.length} Siswa</span>
               </div>
@@ -430,10 +490,10 @@ export function WaliKelasMobilePage() {
                     <Calendar className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
                     Tanggal Menabung
                   </label>
-                  {selectedDate !== DEMO_TODAY && (
+                  {selectedDate !== todayWib && (
                     <button
                       type="button"
-                      onClick={() => setSelectedDate(DEMO_TODAY)}
+                      onClick={() => setSelectedDate(todayWib)}
                       className="text-[0.75rem] font-medium text-on-surface underline"
                     >
                       Ke hari ini
@@ -444,7 +504,7 @@ export function WaliKelasMobilePage() {
                   id="wali-saving-date"
                   type="date"
                   value={selectedDate}
-                  max={DEMO_TODAY}
+                  max={todayWib}
                   onChange={(e) => {
                     if (e.target.value) setSelectedDate(e.target.value)
                   }}
@@ -452,10 +512,10 @@ export function WaliKelasMobilePage() {
                 />
                 <p
                   className={`text-[0.75rem] ${
-                    selectedDate === DEMO_TODAY ? 'text-muted' : 'font-medium text-on-audit-subtle'
+                    selectedDate === todayWib ? 'text-muted' : 'font-medium text-on-audit-subtle'
                   }`}
                 >
-                  {selectedDate === DEMO_TODAY
+                  {selectedDate === todayWib
                     ? `Tercatat untuk hari ini (${formatDateKeyWithDay(selectedDate)})`
                     : `Input susulan / tanggal lain: ${formatDateKeyWithDay(selectedDate)}`}
                 </p>
@@ -1050,20 +1110,25 @@ export function WaliKelasMobilePage() {
               </button>
             </section>
           )}
+            </>
+          )}
         </main>
 
         {/* STICKY CTA + BOTTOM NAVIGATION BAR */}
         <div className="sticky bottom-0 z-20 flex flex-col">
-          {showQuickList && (
+          {showQuickList && hasRealClass && !loading && (
             <div className="border-t border-outline/60 bg-surface px-4 pt-2 pb-2.5">
               <button
                 type="button"
-                onClick={handleSaveBulk}
-                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+                disabled={savingBulk}
+                onClick={() => void handleSaveBulk()}
+                className="press-scale inline-flex h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span className="tabular-nums">
-                  Simpan Setoran {formatDateKeyShort(selectedDate)} ({draftEntries.length} Siswa)
+                  {savingBulk
+                    ? 'Menyimpan Setoran…'
+                    : `Simpan Setoran ${formatDateKeyShort(selectedDate)} (${draftEntries.length} Siswa)`}
                 </span>
               </button>
             </div>
@@ -1107,7 +1172,7 @@ export function WaliKelasMobilePage() {
       <EditTransactionSheet
         transaction={editingTx}
         variant="sheet"
-        actorName={activeClass.teacherShortName}
+        actorName={actorName}
         actorRole="Wali Kelas"
         onClose={handleCloseEdit}
       />
@@ -1115,7 +1180,7 @@ export function WaliKelasMobilePage() {
       {/* Delete Transaksi Dialog */}
       <DeleteTransactionDialog
         transaction={deletingTx}
-        actorName={activeClass.teacherShortName}
+        actorName={actorName}
         actorRole="Wali Kelas"
         onClose={() => setDeletingTx(null)}
       />
@@ -1127,7 +1192,7 @@ export function WaliKelasMobilePage() {
         student={studentForm.student}
         defaultClassId={activeClass.id}
         lockClass
-        actorName={activeClass.teacherShortName}
+        actorName={actorName}
         actorRole="Wali Kelas"
         onClose={() => setStudentForm((prev) => ({ ...prev, open: false }))}
       />

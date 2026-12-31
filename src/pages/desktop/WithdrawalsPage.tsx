@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { AlertCircle, Calendar } from 'lucide-react'
 import { TransactionTable } from '@/components/ui/TransactionTable'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
-import { DEMO_TODAY, formatRupiah, formatRupiahInput, parseRupiahInput } from '@/lib/format'
+import { getTodayWib, formatRupiah, formatRupiahInput, parseRupiahInput } from '@/lib/format'
 import type { Transaction } from '@/types/savings'
 
 interface WithdrawalsPageProps {
@@ -14,6 +15,9 @@ interface WithdrawalsPageProps {
 const PRESET_WITHDRAWALS = [50_000, 100_000, 200_000, 350_000]
 
 export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
+  const { profile } = useAuth()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
+  const todayWib = getTodayWib()
   const { state, recordTransaction } = useSavings()
   const { notify } = useToast()
 
@@ -26,21 +30,24 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
     () => state.students.find((s) => s.active && s.classId === defaultClassId)?.id ?? '',
   )
   const [amountRaw, setAmountRaw] = useState('')
-  const [txDate, setTxDate] = useState(DEMO_TODAY)
+  const [txDate, setTxDate] = useState(todayWib)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
 
+  const resolvedClassId = state.classes.some((c) => c.id === classId) ? classId : defaultClassId
   const classStudents = useMemo(
-    () => state.students.filter((s) => s.active && s.classId === classId),
-    [state.students, classId],
+    () => state.students.filter((s) => s.active && s.classId === resolvedClassId),
+    [state.students, resolvedClassId],
   )
   const selectedStudent = classStudents.find((s) => s.id === studentId) ?? classStudents[0]
   const amountNum = parseRupiahInput(amountRaw)
   const remaining = selectedStudent ? selectedStudent.balance - amountNum : 0
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     if (!selectedStudent) {
       setError('Tidak ada siswa aktif pada kelas yang dipilih.')
       return
@@ -54,32 +61,37 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
       return
     }
 
-    const res = recordTransaction({
-      studentId: selectedStudent.id,
-      type: 'Tarik',
-      amount: amountNum,
-      actorName: 'Ibu Ratna',
-      actorRole: 'Admin TU',
-      status: 'Diterima',
-      note: note.trim() || 'Penarikan di loket Tata Usaha',
-      transactionDate: txDate,
-    })
+    setSubmitting(true)
+    try {
+      const res = await recordTransaction({
+        studentId: selectedStudent.id,
+        type: 'Tarik',
+        amount: amountNum,
+        actorName,
+        actorRole: 'Admin TU',
+        status: 'Diterima',
+        note: note.trim() || 'Penarikan di loket Tata Usaha',
+        transactionDate: txDate,
+      })
 
-    if (!res.ok) {
-      setError(res.error)
-      return
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+
+      setAmountRaw('')
+      setNote('')
+      setError('')
+      notify({
+        message: 'Penarikan dana berhasil diproses',
+        description: `${selectedStudent.name}: ${formatRupiah(-amountNum, { signed: true })}`,
+        tone: 'success',
+        actionLabel: 'Cetak struk',
+        onAction: () => onPrintReceipt(res.tx),
+      })
+    } finally {
+      setSubmitting(false)
     }
-
-    setAmountRaw('')
-    setNote('')
-    setError('')
-    notify({
-      message: 'Penarikan dana berhasil diproses',
-      description: `${selectedStudent.name}: ${formatRupiah(-amountNum, { signed: true })}`,
-      tone: 'success',
-      actionLabel: 'Cetak struk',
-      onAction: () => onPrintReceipt(res.tx),
-    })
   }
 
   return (
@@ -110,7 +122,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
             <label className="flex min-w-0 flex-col gap-1">
               <span className="text-[0.75rem] font-medium text-on-surface">Kelas</span>
               <select
-                value={classId}
+                value={resolvedClassId}
                 onChange={(e) => {
                   const next = e.target.value
                   setClassId(next)
@@ -213,7 +225,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
               <input
                 type="date"
                 value={txDate}
-                max={DEMO_TODAY}
+                max={todayWib}
                 onChange={(e) => {
                   if (e.target.value) setTxDate(e.target.value)
                 }}
@@ -244,9 +256,10 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
 
             <button
               type="submit"
-              className="press-scale inline-flex h-10 w-full items-center justify-center rounded-sm bg-withdrawal px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle"
+              disabled={submitting || !selectedStudent}
+              className="press-scale inline-flex h-10 w-full items-center justify-center rounded-sm bg-withdrawal px-4 text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle disabled:opacity-60"
             >
-              Proses Penarikan Dana
+              {submitting ? 'Memproses…' : 'Proses Penarikan Dana'}
             </button>
           </form>
         </section>
@@ -257,6 +270,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
             title="Riwayat Penarikan Dana"
             defaultType="Tarik"
             compact
+            actorName={actorName}
             onEdit={(tx) => setEditingTx(tx)}
             onPrintReceipt={onPrintReceipt}
           />
@@ -266,7 +280,7 @@ export function WithdrawalsPage({ onPrintReceipt }: WithdrawalsPageProps) {
       <EditTransactionSheet
         transaction={editingTx}
         variant="modal"
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setEditingTx(null)}
       />

@@ -3,6 +3,23 @@ const rupiahFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 })
 
+const wibDateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** Tanggal hari ini dalam zona waktu sekolah (WIB / Asia/Jakarta), format YYYY-MM-DD. */
+export function getTodayWib(): string {
+  const parts = wibDateKeyFormatter.formatToParts(new Date())
+  const y = parts.find((p) => p.type === 'year')?.value ?? '2026'
+  const m = parts.find((p) => p.type === 'month')?.value ?? '12'
+  const d = parts.find((p) => p.type === 'day')?.value ?? '31'
+  return `${y}-${m}-${d}`
+}
+
+/** Alias kompatibilitas yang selalu mengembalikan tanggal WIB hari ini. */
 export const DEMO_TODAY = '2026-12-22'
 
 const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
@@ -132,7 +149,7 @@ export function getTransactionDateKey(tx: { transactionDate?: string; createdAt:
 }
 
 export function combineDateWithCurrentTimeIso(dateKey: string): string {
-  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : DEMO_TODAY
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : getTodayWib()
   const now = new Date()
   const hh = String(now.getHours()).padStart(2, '0')
   const mm = String(now.getMinutes()).padStart(2, '0')
@@ -141,7 +158,7 @@ export function combineDateWithCurrentTimeIso(dateKey: string): string {
 }
 
 export function combineDateWithTimeFromIso(dateKey: string, originalIso: string): string {
-  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : DEMO_TODAY
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey : getTodayWib()
   const parsed = new Date(originalIso)
   if (Number.isNaN(parsed.getTime())) {
     return combineDateWithCurrentTimeIso(safeDate)
@@ -167,8 +184,9 @@ export function formatTimeWib(iso: string): string {
   return `${timeFormatter.format(new Date(iso)).replace('.', ':')} WIB`
 }
 
-export function formatRelativeTime(iso: string, nowIso = '2026-12-22T09:16:00+07:00'): string {
-  const diffMs = new Date(nowIso).getTime() - new Date(iso).getTime()
+export function formatRelativeTime(iso: string, nowIso?: string): string {
+  const reference = nowIso ? new Date(nowIso).getTime() : Date.now()
+  const diffMs = reference - new Date(iso).getTime()
   const diffMin = Math.round(diffMs / 60_000)
   if (diffMin <= 1) return 'Baru saja'
   if (diffMin < 60) return `${diffMin} mnt lalu`

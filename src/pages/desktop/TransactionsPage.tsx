@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Clock, PencilLine, Plus } from 'lucide-react'
 import { TransactionTable } from '@/components/ui/TransactionTable'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { formatRupiah } from '@/lib/format'
 import type { Transaction, TransactionType } from '@/types/savings'
@@ -12,6 +13,8 @@ interface TransactionsPageProps {
 }
 
 export function TransactionsPage({ onOpenNewTx, onPrintReceipt }: TransactionsPageProps) {
+  const { profile } = useAuth()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const { state, todayDeposits, todayWithdrawals, pendingTransactions } = useSavings()
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
 
@@ -90,6 +93,7 @@ export function TransactionsPage({ onOpenNewTx, onPrintReceipt }: TransactionsPa
       <TransactionTable
         title="Daftar Transaksi"
         showStatusFilter
+        actorName={actorName}
         onEdit={(tx) => setEditingTx(tx)}
         onPrintReceipt={onPrintReceipt}
       />
@@ -97,7 +101,7 @@ export function TransactionsPage({ onOpenNewTx, onPrintReceipt }: TransactionsPa
       <EditTransactionSheet
         transaction={editingTx}
         variant="modal"
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setEditingTx(null)}
       />

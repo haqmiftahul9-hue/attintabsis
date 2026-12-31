@@ -23,7 +23,7 @@ export function StudentFormDialog({
   student,
   defaultClassId,
   lockClass = false,
-  actorName = 'Ibu Ratna',
+  actorName = 'Admin Tata Usaha',
   actorRole = 'Admin TU',
   onClose,
 }: StudentFormDialogProps) {
@@ -38,10 +38,12 @@ export function StudentFormDialog({
   const [initialBalanceRaw, setInitialBalanceRaw] = useState('')
   const [active, setActive] = useState(true)
   const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setFormError('')
+    setSubmitting(false)
     if (mode === 'edit' && student) {
       setNis(student.nis)
       setName(student.name)
@@ -67,18 +69,47 @@ export function StudentFormDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode, student, defaultClassId])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
 
-    if (mode === 'edit' && student) {
-      const res = updateStudent({
-        id: student.id,
+    setSubmitting(true)
+    try {
+      if (mode === 'edit' && student) {
+        const res = await updateStudent({
+          id: student.id,
+          nis,
+          name,
+          classId: lockClass ? student.classId : classId,
+          parentName,
+          parentPhone,
+          active,
+        })
+
+        if (!res.ok) {
+          setFormError(res.error)
+          return
+        }
+
+        notify({
+          message: 'Data siswa diperbarui',
+          description: `${res.student.name} (${res.student.active ? `Kelas ${res.student.className}` : 'Alumni'}).`,
+          tone: 'success',
+        })
+        onClose()
+        return
+      }
+
+      const res = await addStudent({
         nis,
         name,
-        classId: lockClass ? student.classId : classId,
+        classId: lockClass && defaultClassId ? defaultClassId : classId,
         parentName,
         parentPhone,
-        active,
+        initialBalance: parseRupiahInput(initialBalanceRaw),
+        actorName,
+        actorRole,
+        status: actorRole === 'Admin TU' ? 'Diterima' : 'Menunggu',
       })
 
       if (!res.ok) {
@@ -87,37 +118,14 @@ export function StudentFormDialog({
       }
 
       notify({
-        message: 'Data siswa diperbarui',
-        description: `${res.student.name} (${res.student.active ? `Kelas ${res.student.className}` : 'Alumni'}).`,
+        message: 'Siswa baru ditambahkan',
+        description: `${res.student.name} masuk ke Kelas ${res.student.className}.`,
         tone: 'success',
       })
       onClose()
-      return
+    } finally {
+      setSubmitting(false)
     }
-
-    const res = addStudent({
-      nis,
-      name,
-      classId: lockClass && defaultClassId ? defaultClassId : classId,
-      parentName,
-      parentPhone,
-      initialBalance: parseRupiahInput(initialBalanceRaw),
-      actorName,
-      actorRole,
-      status: actorRole === 'Admin TU' ? 'Diterima' : 'Menunggu',
-    })
-
-    if (!res.ok) {
-      setFormError(res.error)
-      return
-    }
-
-    notify({
-      message: 'Siswa baru ditambahkan',
-      description: `${res.student.name} masuk ke Kelas ${res.student.className}.`,
-      tone: 'success',
-    })
-    onClose()
   }
 
   const title = mode === 'edit' ? 'Edit Data Siswa' : 'Tambah Siswa Baru'
@@ -267,9 +275,10 @@ export function StudentFormDialog({
             </button>
             <button
               type="submit"
-              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+              disabled={submitting}
+              className="h-9 rounded-sm bg-primary text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
             >
-              {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Siswa'}
+              {submitting ? 'Menyimpan…' : mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Siswa'}
             </button>
           </div>
         </form>

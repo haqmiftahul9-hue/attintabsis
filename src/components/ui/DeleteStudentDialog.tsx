@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { useSavings } from '@/context/SavingsContext'
@@ -13,48 +14,59 @@ interface DeleteStudentDialogProps {
 export function DeleteStudentDialog({ student, onClose }: DeleteStudentDialogProps) {
   const { state, deleteStudent, updateStudent } = useSavings()
   const { notify } = useToast()
+  const [submitting, setSubmitting] = useState(false)
 
   const txCount = student ? state.transactions.filter((t) => t.studentId === student.id).length : 0
 
-  const handleArchive = () => {
-    if (!student) return
-    const res = updateStudent({
-      id: student.id,
-      nis: student.nis,
-      name: student.name,
-      classId: student.classId,
-      parentName: student.parentName,
-      parentPhone: student.parentPhone,
-      active: false,
-    })
-    if (!res.ok) {
-      notify({ message: res.error, tone: 'error' })
-      return
+  const handleArchive = async () => {
+    if (!student || submitting) return
+    setSubmitting(true)
+    try {
+      const res = await updateStudent({
+        id: student.id,
+        nis: student.nis,
+        name: student.name,
+        classId: student.classId,
+        parentName: student.parentName,
+        parentPhone: student.parentPhone,
+        active: false,
+      })
+      if (!res.ok) {
+        notify({ message: res.error, tone: 'error' })
+        return
+      }
+      notify({
+        message: 'Siswa dipindahkan ke Alumni',
+        description: `${student.name} diarsipkan beserta saldo ${formatRupiah(student.balance)}.`,
+        tone: 'info',
+      })
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-    notify({
-      message: 'Siswa dipindahkan ke Alumni',
-      description: `${student.name} diarsipkan beserta saldo ${formatRupiah(student.balance)}.`,
-      tone: 'info',
-    })
-    onClose()
   }
 
-  const handleDelete = () => {
-    if (!student) return
-    const res = deleteStudent(student.id)
-    if (!res.ok) {
-      notify({ message: res.error, tone: 'error' })
-      return
+  const handleDelete = async () => {
+    if (!student || submitting) return
+    setSubmitting(true)
+    try {
+      const res = await deleteStudent(student.id)
+      if (!res.ok) {
+        notify({ message: res.error, tone: 'error' })
+        return
+      }
+      notify({
+        message: 'Data siswa dihapus permanen',
+        description:
+          res.removedTxCount > 0
+            ? `${student.name} beserta ${res.removedTxCount} transaksi terkait dihapus.`
+            : `${student.name} berhasil dihapus.`,
+        tone: 'info',
+      })
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-    notify({
-      message: 'Data siswa dihapus permanen',
-      description:
-        res.removedTxCount > 0
-          ? `${student.name} beserta ${res.removedTxCount} transaksi terkait dihapus.`
-          : `${student.name} berhasil dihapus.`,
-      tone: 'info',
-    })
-    onClose()
   }
 
   return (
@@ -98,8 +110,9 @@ export function DeleteStudentDialog({ student, onClose }: DeleteStudentDialogPro
             {student.active && (
               <button
                 type="button"
-                onClick={handleArchive}
-                className="h-9 w-full rounded-sm border border-outline bg-surface-card text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted"
+                disabled={submitting}
+                onClick={() => void handleArchive()}
+                className="h-9 w-full rounded-sm border border-outline bg-surface-card text-[0.8125rem] font-medium text-on-surface hover:bg-surface-muted disabled:opacity-60"
               >
                 Jadikan Alumni (Aman)
               </button>
@@ -114,10 +127,11 @@ export function DeleteStudentDialog({ student, onClose }: DeleteStudentDialogPro
               </button>
               <button
                 type="button"
-                onClick={handleDelete}
-                className="h-9 rounded-sm bg-withdrawal text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle"
+                disabled={submitting}
+                onClick={() => void handleDelete()}
+                className="h-9 rounded-sm bg-withdrawal text-[0.8125rem] font-semibold text-on-primary hover:bg-on-withdrawal-subtle disabled:opacity-60"
               >
-                Hapus Permanen
+                {submitting ? 'Menghapus…' : 'Hapus Permanen'}
               </button>
             </div>
           </div>

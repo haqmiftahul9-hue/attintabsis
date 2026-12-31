@@ -37,7 +37,7 @@ export function TransactionTable({
   showStatusFilter = false,
   compact = false,
   pageSize = DEFAULT_PAGE_SIZE,
-  actorName = 'Ibu Ratna',
+  actorName = 'Admin Tata Usaha',
   actorRole = 'Admin TU',
   onEdit,
   onPrintReceipt,
@@ -475,8 +475,12 @@ export function TransactionTable({
                         {tx.status === 'Menunggu' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              verifyTransaction(tx.id)
+                            onClick={async () => {
+                              const res = await verifyTransaction(tx.id)
+                              if (!res.ok) {
+                                notify({ message: res.error, tone: 'error' })
+                                return
+                              }
                               notify({
                                 message: 'Kas fisik diverifikasi',
                                 description: `${tx.studentName} (${formatRupiah(tx.amount)})`,

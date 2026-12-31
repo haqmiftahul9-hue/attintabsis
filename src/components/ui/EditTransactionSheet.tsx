@@ -4,7 +4,7 @@ import { NativeDialog } from '@/components/ui/NativeDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
 import {
-  DEMO_TODAY,
+  getTodayWib,
   formatPlainNumber,
   formatRupiah,
   formatRupiahInput,
@@ -35,12 +35,14 @@ export function EditTransactionSheet({
 }: EditTransactionSheetProps) {
   const { state, editTransaction } = useSavings()
   const { notify } = useToast()
+  const todayWib = getTodayWib()
 
   const [amountRaw, setAmountRaw] = useState('')
-  const [txDate, setTxDate] = useState(DEMO_TODAY)
+  const [txDate, setTxDate] = useState(todayWib)
   const [note, setNote] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const dragStartYRef = useRef<number | null>(null)
   const amountInputRef = useRef<HTMLInputElement>(null)
@@ -66,9 +68,9 @@ export function EditTransactionSheet({
         : student.balance - (parsedAmount - transaction.amount)
       : null
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!transaction) return
+    if (!transaction || submitting) return
 
     const newAmount = parseRupiahInput(amountRaw)
     if (newAmount <= 0) {
@@ -93,29 +95,34 @@ export function EditTransactionSheet({
       return
     }
 
-    const res = editTransaction({
-      transactionId: transaction.id,
-      newAmount,
-      transactionDate: txDate,
-      note,
-      reason,
-      actorName,
-      actorRole,
-    })
+    setSubmitting(true)
+    try {
+      const res = await editTransaction({
+        transactionId: transaction.id,
+        newAmount,
+        transactionDate: txDate,
+        note,
+        reason,
+        actorName,
+        actorRole,
+      })
 
-    if (!res.ok) {
-      setError(res.error)
-      return
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+
+      notify({
+        message: 'Transaksi berhasil dikoreksi',
+        description: amountChanged
+          ? `${transaction.studentName}: ${formatRupiah(transaction.amount)} → ${formatRupiah(newAmount)}. Tercatat di Log Aktivitas.`
+          : `${transaction.studentName}: detail transaksi diperbarui. Tercatat di Log Aktivitas.`,
+        tone: 'info',
+      })
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-
-    notify({
-      message: 'Transaksi berhasil dikoreksi',
-      description: amountChanged
-        ? `${transaction.studentName}: ${formatRupiah(transaction.amount)} → ${formatRupiah(newAmount)}. Tercatat di Log Aktivitas.`
-        : `${transaction.studentName}: detail transaksi diperbarui. Tercatat di Log Aktivitas.`,
-      tone: 'info',
-    })
-    onClose()
   }
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -242,7 +249,7 @@ export function EditTransactionSheet({
                   type="date"
                   name="transactionDate"
                   value={txDate}
-                  max={DEMO_TODAY}
+                  max={todayWib}
                   onChange={(e) => {
                     if (e.target.value) setTxDate(e.target.value)
                     if (error) setError('')
@@ -314,9 +321,10 @@ export function EditTransactionSheet({
               </button>
               <button
                 type="submit"
-                className="press-scale inline-flex h-10 items-center justify-center rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover"
+                disabled={submitting}
+                className="press-scale inline-flex h-10 items-center justify-center rounded-sm bg-primary px-3 text-[0.8125rem] font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
               >
-                Simpan Perubahan
+                {submitting ? 'Menyimpan…' : 'Simpan Perubahan'}
               </button>
             </div>
           </form>

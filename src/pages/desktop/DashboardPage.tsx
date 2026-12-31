@@ -4,6 +4,7 @@ import { Wallet, ArrowDownLeft, ArrowUpRight, Clock } from 'lucide-react'
 import { TrendChart } from '@/components/ui/TrendChart'
 import { TransactionTable } from '@/components/ui/TransactionTable'
 import { EditTransactionSheet } from '@/components/ui/EditTransactionSheet'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { formatRupiah, formatTimeWib } from '@/lib/format'
 import type { Transaction } from '@/types/savings'
@@ -13,6 +14,8 @@ interface DashboardPageProps {
 }
 
 export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
+  const { profile } = useAuth()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const {
     state,
     totalSchoolBalance,
@@ -189,6 +192,7 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
       {/* Row 3: Full-Width Real-time Transactions Table */}
       <TransactionTable
         title="Rekap & Transaksi Terbaru"
+        actorName={actorName}
         onEdit={(tx) => setEditingTx(tx)}
         onPrintReceipt={onPrintReceipt}
       />
@@ -196,7 +200,7 @@ export function DashboardPage({ onPrintReceipt }: DashboardPageProps) {
       <EditTransactionSheet
         transaction={editingTx}
         variant="modal"
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setEditingTx(null)}
       />

@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Plus,
   LogOut,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { CommandPalette } from '@/components/ui/CommandPalette'
@@ -44,14 +46,14 @@ function BrandMark() {
 
 export function DesktopLayout({ children }: DesktopLayoutProps) {
   const { profile, signOut } = useAuth()
-  const { state, unreadAuditCount } = useSavings()
+  const { state, unreadAuditCount, loading, error, refresh } = useSavings()
   const { notify } = useToast()
   const location = useLocation()
   const navigate = useNavigate()
 
-  const displayName = profile?.displayName ?? 'Ibu Ratna Sari'
+  const displayName = profile?.displayName ?? 'Admin Tata Usaha'
   const displayRole = profile?.role === 'wali_kelas' ? 'Wali Kelas' : 'Admin Tata Usaha'
-  const displayInitials = profile ? getInitials(profile.displayName) : 'RS'
+  const displayInitials = getInitials(displayName)
 
   const handleLogout = async () => {
     await signOut()
@@ -341,10 +343,39 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
           key={location.pathname}
           className="view-enter mx-auto flex w-full min-w-0 max-w-[1440px] flex-1 flex-col gap-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] sm:p-4 lg:p-5 xl:p-6"
         >
-          {children({
-            openNewTx,
-            openReceipt: (tx) => setReceiptTx(tx),
-          })}
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-withdrawal-border bg-withdrawal-subtle px-4 py-3 text-[0.8125rem] text-on-withdrawal-subtle"
+            >
+              <div className="flex min-w-0 items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <p className="min-w-0">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-withdrawal-border bg-surface-card px-2.5 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Coba Lagi</span>
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-md border border-outline bg-surface-card px-6 py-20 text-on-surface-muted">
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+              <p role="status" className="text-[0.8125rem] font-medium">
+                Memuat data tabungan dari Supabase…
+              </p>
+            </div>
+          ) : (
+            children({
+              openNewTx,
+              openReceipt: (tx) => setReceiptTx(tx),
+            })
+          )}
         </main>
       </div>
 
@@ -369,7 +400,7 @@ export function DesktopLayout({ children }: DesktopLayoutProps) {
         open={txModal.open}
         defaultType={txModal.type}
         defaultStudentId={txModal.studentId}
-        actorName="Ibu Ratna"
+        actorName={displayName}
         actorRole="Admin TU"
         onClose={() => setTxModal((prev) => ({ ...prev, open: false }))}
         onSuccess={(tx) => {

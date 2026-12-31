@@ -32,8 +32,12 @@ export function AuditLogPage() {
         {unreadAuditCount > 0 && (
           <button
             type="button"
-            onClick={() => {
-              acknowledgeAllAudits()
+            onClick={async () => {
+              const res = await acknowledgeAllAudits()
+              if (!res.ok) {
+                notify({ message: res.error, tone: 'error' })
+                return
+              }
               notify({
                 message: 'Semua log ditandai sudah ditinjau',
                 tone: 'success',
@@ -139,8 +143,12 @@ export function AuditLogPage() {
                     {!log.acknowledged ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          acknowledgeAudit(log.id)
+                        onClick={async () => {
+                          const res = await acknowledgeAudit(log.id)
+                          if (!res.ok) {
+                            notify({ message: res.error, tone: 'error' })
+                            return
+                          }
                           notify({ message: 'Log aktivitas ditandai ditinjau', tone: 'info' })
                         }}
                         className="inline-flex items-center gap-1 rounded-sm border border-outline bg-surface-card px-2.5 py-1 text-[0.75rem] font-medium text-on-surface hover:bg-surface-muted"

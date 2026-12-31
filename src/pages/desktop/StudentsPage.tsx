@@ -5,6 +5,7 @@ import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
 import { StudentFormDialog } from '@/components/ui/StudentFormDialog'
 import { DeleteStudentDialog } from '@/components/ui/DeleteStudentDialog'
 import { StudentLedgerDialog } from '@/components/ui/StudentLedgerDialog'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { formatRupiah } from '@/lib/format'
 import type { Student, TransactionType } from '@/types/savings'
@@ -14,6 +15,8 @@ interface StudentsPageProps {
 }
 
 export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
+  const { profile } = useAuth()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const { state } = useSavings()
   const [searchParams] = useSearchParams()
 
@@ -253,7 +256,7 @@ export function StudentsPage({ onOpenNewTx }: StudentsPageProps) {
             ? classFilter
             : (state.classes[0]?.id ?? '1 MADINAH')
         }
-        actorName="Ibu Ratna"
+        actorName={actorName}
         actorRole="Admin TU"
         onClose={() => setFormState((prev) => ({ ...prev, open: false }))}
       />

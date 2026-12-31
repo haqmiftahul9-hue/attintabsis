@@ -82,11 +82,15 @@ export function ReconciliationPage() {
         {pendingTransactions.length > 0 && (
           <button
             type="button"
-            onClick={() => {
-              const count = verifyAllPending()
+            onClick={async () => {
+              const res = await verifyAllPending()
+              if (!res.ok) {
+                notify({ message: res.error, tone: 'error' })
+                return
+              }
               notify({
                 message: 'Semua kas fisik telah diverifikasi',
-                description: `${count} transaksi berpindah ke status Diterima.`,
+                description: `${res.count} transaksi berpindah ke status Diterima.`,
                 tone: 'success',
               })
             }}
@@ -172,11 +176,15 @@ export function ReconciliationPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      const count = verifyClassPending(classId)
+                    onClick={async () => {
+                      const res = await verifyClassPending(classId)
+                      if (!res.ok) {
+                        notify({ message: res.error, tone: 'error' })
+                        return
+                      }
                       notify({
                         message: `Kas kelas ${group.className} diterima`,
-                        description: `${count} transaksi (${formatRupiah(classMeta.total)}) terverifikasi.`,
+                        description: `${res.count} transaksi (${formatRupiah(classMeta.total)}) terverifikasi.`,
                         tone: 'success',
                       })
                     }}
@@ -214,8 +222,12 @@ export function ReconciliationPage() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => {
-                            verifyTransaction(tx.id)
+                          onClick={async () => {
+                            const res = await verifyTransaction(tx.id)
+                            if (!res.ok) {
+                              notify({ message: res.error, tone: 'error' })
+                              return
+                            }
                             notify({
                               message: 'Setoran diverifikasi',
                               description: `${tx.studentName} (${formatRupiah(tx.amount)})`,

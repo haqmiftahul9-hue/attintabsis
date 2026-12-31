@@ -3,7 +3,7 @@ import { X, AlertCircle, Calendar } from 'lucide-react'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
-import { DEMO_TODAY, formatRupiah, formatRupiahInput, parseRupiahInput } from '@/lib/format'
+import { getTodayWib, formatRupiah, formatRupiahInput, parseRupiahInput } from '@/lib/format'
 import type { Transaction, TransactionType } from '@/types/savings'
 
 interface TransactionModalProps {
@@ -22,21 +22,23 @@ export function TransactionModal({
   open,
   defaultType,
   defaultStudentId,
-  actorName = 'Ibu Ratna',
+  actorName = 'Admin Tata Usaha',
   actorRole = 'Admin TU',
   onClose,
   onSuccess,
 }: TransactionModalProps) {
   const { state, recordTransaction } = useSavings()
   const { notify } = useToast()
+  const todayWib = getTodayWib()
 
   const [type, setType] = useState<TransactionType>(defaultType)
   const [classFilter, setClassFilter] = useState<string>('Semua')
   const [studentId, setStudentId] = useState<string>('')
   const [amountRaw, setAmountRaw] = useState<string>('')
-  const [txDate, setTxDate] = useState<string>(DEMO_TODAY)
+  const [txDate, setTxDate] = useState<string>(todayWib)
   const [note, setNote] = useState<string>('')
   const [error, setError] = useState<string>('')
+  const [submitting, setSubmitting] = useState(false)
   const amountRef = useRef<HTMLInputElement>(null)
   const wasOpenRef = useRef(false)
 
@@ -49,7 +51,8 @@ export function TransactionModal({
     setError('')
     setNote('')
     setAmountRaw('')
-    setTxDate(DEMO_TODAY)
+    setTxDate(getTodayWib())
+    setSubmitting(false)
 
     if (defaultStudentId) {
       const s = state.students.find((st) => st.id === defaultStudentId && st.active)
@@ -90,8 +93,9 @@ export function TransactionModal({
       : selectedStudent.balance - amountNum
     : 0
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     if (!selectedStudent) {
       setError('Tidak ada siswa aktif yang dipilih.')
       return
@@ -107,29 +111,34 @@ export function TransactionModal({
       return
     }
 
-    const res = recordTransaction({
-      studentId: selectedStudent.id,
-      type,
-      amount: amountNum,
-      actorName,
-      actorRole,
-      status: actorRole === 'Admin TU' ? 'Diterima' : 'Menunggu',
-      note,
-      transactionDate: txDate,
-    })
+    setSubmitting(true)
+    try {
+      const res = await recordTransaction({
+        studentId: selectedStudent.id,
+        type,
+        amount: amountNum,
+        actorName,
+        actorRole,
+        status: actorRole === 'Admin TU' ? 'Diterima' : 'Menunggu',
+        note,
+        transactionDate: txDate,
+      })
 
-    if (!res.ok) {
-      setError(res.error)
-      return
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+
+      notify({
+        message: type === 'Setor' ? 'Setoran berhasil dicatat' : 'Penarikan dana dicatat',
+        description: `${selectedStudent.name} (${selectedStudent.className}) ${formatRupiah(type === 'Setor' ? amountNum : -amountNum, { signed: true })}`,
+        tone: 'success',
+      })
+      onSuccess?.(res.tx)
+      onClose()
+    } finally {
+      setSubmitting(false)
     }
-
-    notify({
-      message: type === 'Setor' ? 'Setoran berhasil dicatat' : 'Penarikan dana dicatat',
-      description: `${selectedStudent.name} (${selectedStudent.className}) ${formatRupiah(type === 'Setor' ? amountNum : -amountNum, { signed: true })}`,
-      tone: 'success',
-    })
-    onSuccess?.(res.tx)
-    onClose()
   }
 
   return (
@@ -314,7 +323,7 @@ export function TransactionModal({
                 type="date"
                 name="transactionDate"
                 value={txDate}
-                max={DEMO_TODAY}
+                max={todayWib}
                 onChange={(e) => {
                   if (e.target.value) setTxDate(e.target.value)
                 }}
@@ -359,14 +368,14 @@ export function TransactionModal({
             </button>
             <button
               type="submit"
-              disabled={!selectedStudent}
+              disabled={!selectedStudent || submitting}
               className={`press-scale inline-flex h-10 items-center justify-center rounded-sm px-3 text-[0.8125rem] font-semibold text-on-primary disabled:opacity-45 ${
                 type === 'Tarik'
                   ? 'bg-withdrawal hover:bg-on-withdrawal-subtle'
                   : 'bg-primary hover:bg-primary-hover'
               }`}
             >
-              {type === 'Setor' ? 'Simpan Setoran' : 'Proses Penarikan'}
+              {submitting ? 'Menyimpan…' : type === 'Setor' ? 'Simpan Setoran' : 'Proses Penarikan'}
             </button>
           </div>
         </form>

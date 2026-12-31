@@ -16,6 +16,7 @@ import {
 import { BankDepositFormDialog } from '@/components/ui/BankDepositFormDialog'
 import { NativeDialog } from '@/components/ui/NativeDialog'
 import { Pagination, DEFAULT_PAGE_SIZE } from '@/components/ui/Pagination'
+import { useAuth } from '@/context/AuthContext'
 import { useSavings } from '@/context/SavingsContext'
 import { useToast } from '@/context/ToastContext'
 import { exportBankDepositsWorkbook } from '@/lib/excelExport'
@@ -23,6 +24,8 @@ import { formatDateKeyShort, formatMonthKey, formatRupiah, getTransactionDateKey
 import type { BankDeposit } from '@/types/savings'
 
 export function BankDepositsPage() {
+  const { profile } = useAuth()
+  const actorName = profile?.displayName ?? 'Admin Tata Usaha'
   const { state, totalSchoolBalance, totalBankDeposited, deleteBankDeposit } = useSavings()
   const { notify } = useToast()
 
@@ -150,9 +153,9 @@ export function BankDepositsPage() {
     }
   }
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingDeposit) return
-    const res = deleteBankDeposit(deletingDeposit.id)
+    const res = await deleteBankDeposit(deletingDeposit.id)
     if (!res.ok) {
       notify({ message: res.error, tone: 'error' })
       return
@@ -554,7 +557,7 @@ export function BankDepositsPage() {
         deposit={formState.deposit}
         defaultMonthKey={formState.defaultMonthKey}
         defaultAmount={formState.defaultAmount}
-        actorName="Ibu Ratna"
+        actorName={actorName}
         onClose={() => setFormState((prev) => ({ ...prev, open: false }))}
       />
 

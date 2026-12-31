@@ -1,18 +1,136 @@
-import { useId, useRef, useState } from 'react'
-import { CHART_DATASETS } from '@/data/seed'
-import { formatRupiahShort } from '@/lib/format'
+import { useId, useMemo, useRef, useState } from 'react'
+import { useSavings } from '@/context/SavingsContext'
+import { formatRupiahShort, getTodayWib, getTransactionDateKey } from '@/lib/format'
 import type { ChartPeriod } from '@/types/savings'
 
 const PERIODS: ChartPeriod[] = ['7H', '30H', 'Semester']
+const MONTH_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+function parseDateKey(dateKey: string): Date {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  return new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1))
+}
+
+function toDateKey(date: Date): string {
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(date.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function shiftDays(dateKey: string, deltaDays: number): string {
+  const dt = parseDateKey(dateKey)
+  dt.setUTCDate(dt.getUTCDate() + deltaDays)
+  return toDateKey(dt)
+}
+
+function formatDayMonth(dateKey: string): string {
+  const [, m, d] = dateKey.split('-')
+  return `${d}/${m}`
+}
+
+function niceMaxVal(rawMax: number): number {
+  if (rawMax <= 0) return 1
+  if (rawMax <= 1) return Math.ceil(rawMax * 2) / 2 || 1
+  if (rawMax <= 5) return Math.ceil(rawMax)
+  if (rawMax <= 20) return Math.ceil(rawMax / 2) * 2
+  if (rawMax <= 100) return Math.ceil(rawMax / 10) * 10
+  return Math.ceil(rawMax / 25) * 25
+}
 
 export function TrendChart() {
+  const { state } = useSavings()
   const [period, setPeriod] = useState<ChartPeriod>('30H')
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const patternId = useId()
   const titleId = useId()
 
-  const dataset = CHART_DATASETS[period]
+  const dataset = useMemo(() => {
+    let maxDate = getTodayWib()
+    const depByDate = new Map<string, number>()
+    const wdByDate = new Map<string, number>()
+    const depByMonth = new Map<string, number>()
+    const wdByMonth = new Map<string, number>()
+
+    if (state.transactions.length > 0) {
+      maxDate = ''
+      for (const tx of state.transactions) {
+        const dk = getTransactionDateKey(tx)
+        if (!maxDate || dk > maxDate) maxDate = dk
+        const ym = dk.slice(0, 7)
+        if (tx.type === 'Setor') {
+          depByDate.set(dk, (depByDate.get(dk) ?? 0) + tx.amount)
+          depByMonth.set(ym, (depByMonth.get(ym) ?? 0) + tx.amount)
+        } else {
+          wdByDate.set(dk, (wdByDate.get(dk) ?? 0) + tx.amount)
+          wdByMonth.set(ym, (wdByMonth.get(ym) ?? 0) + tx.amount)
+        }
+      }
+    }
+
+    if (period === '7H') {
+      const data = Array.from({ length: 7 }, (_, i) => {
+        const dk = shiftDays(maxDate, -(6 - i))
+        return {
+          label: formatDayMonth(dk),
+          deposit: Number(((depByDate.get(dk) ?? 0) / 1_000_000).toFixed(2)),
+          withdrawal: Number(((wdByDate.get(dk) ?? 0) / 1_000_000).toFixed(2)),
+        }
+      })
+      const peak = Math.max(0, ...data.flatMap((d) => [d.deposit, d.withdrawal]))
+      return {
+        title: 'Tren Setor vs Tarik',
+        subtitle: `7 hari terakhir s.d. ${formatDayMonth(maxDate)}`,
+        maxVal: niceMaxVal(peak),
+        data,
+      }
+    }
+
+    if (period === '30H') {
+      const data = Array.from({ length: 6 }, (_, i) => {
+        const startOffset = -((5 - i) * 5 + 4)
+        const endOffset = -((5 - i) * 5)
+        let dep = 0
+        let wd = 0
+        for (let off = startOffset; off <= endOffset; off++) {
+          const dk = shiftDays(maxDate, off)
+          dep += depByDate.get(dk) ?? 0
+          wd += wdByDate.get(dk) ?? 0
+        }
+        return {
+          label: `${formatDayMonth(shiftDays(maxDate, startOffset))}–${formatDayMonth(shiftDays(maxDate, endOffset))}`,
+          deposit: Number((dep / 1_000_000).toFixed(2)),
+          withdrawal: Number((wd / 1_000_000).toFixed(2)),
+        }
+      })
+      const peak = Math.max(0, ...data.flatMap((d) => [d.deposit, d.withdrawal]))
+      return {
+        title: 'Tren Setor vs Tarik',
+        subtitle: `30 hari terakhir s.d. ${formatDayMonth(maxDate)}`,
+        maxVal: niceMaxVal(peak),
+        data,
+      }
+    }
+
+    const [maxY, maxM] = maxDate.slice(0, 7).split('-').map(Number)
+    const data = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(Date.UTC(maxY || 2026, (maxM || 1) - 1 - (5 - i), 1))
+      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+      return {
+        label: `${MONTH_SHORT_ID[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`,
+        deposit: Number(((depByMonth.get(ym) ?? 0) / 1_000_000).toFixed(2)),
+        withdrawal: Number(((wdByMonth.get(ym) ?? 0) / 1_000_000).toFixed(2)),
+      }
+    })
+    const peak = Math.max(0, ...data.flatMap((d) => [d.deposit, d.withdrawal]))
+    return {
+      title: 'Tren Setor vs Tarik',
+      subtitle: '6 bulan terakhir',
+      maxVal: niceMaxVal(peak),
+      data,
+    }
+  }, [state.transactions, period])
   const chartWidth = 760
   const startX = 56
   const endX = 744
