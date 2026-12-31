@@ -187,51 +187,55 @@
   .skip-link:focus-visible {
     transform: translateY(0);
   }
+
+  /* Native <dialog> modal scroll containment (Modern Web Guidance).
+     Keep inside @layer base so Tailwind @layer utilities (max-w-*, w-*, etc.)
+     are not overridden by unlayered CSS. */
+  dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: none;
+    max-height: none;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(28, 7, 16, 0.42);
+    backdrop-filter: blur(2px);
+  }
 }
 
-/* Native <dialog> modal scroll containment (Modern Web Guidance) */
-dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  max-width: none;
-  max-height: none;
-}
+@layer components {
+  /* Modal variant stays inside mobile viewport with internal scrolling */
+  dialog.dialog-modal:modal {
+    max-block-size: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background-color: rgba(28, 7, 16, 0.42);
-  backdrop-filter: blur(2px);
-}
+  /* Bottom sheet variant anchors to viewport bottom */
+  dialog.dialog-sheet:modal {
+    margin: auto auto 0 auto;
+    width: 100%;
+    max-width: min(28rem, 100%);
+    max-block-size: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 
-/* Modal variant stays inside mobile viewport with internal scrolling */
-dialog.dialog-modal:modal {
-  max-block-size: calc(100dvh - 1.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Bottom sheet variant anchors to viewport bottom */
-dialog.dialog-sheet:modal {
-  margin: auto auto 0 auto;
-  width: 100%;
-  max-width: min(28rem, 100%);
-  max-block-size: calc(100dvh - 1rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Drawer variant anchors to viewport inline-start */
-dialog.dialog-drawer:modal {
-  margin: 0;
-  margin-inline-end: auto;
-  height: 100dvh;
-  max-height: 100dvh;
-  width: min(17.5rem, 84dvw);
-  overscroll-behavior: contain;
+  /* Drawer variant anchors to viewport inline-start */
+  dialog.dialog-drawer:modal {
+    margin: 0;
+    margin-inline-end: auto;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(17.5rem, 84dvw);
+    overscroll-behavior: contain;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
